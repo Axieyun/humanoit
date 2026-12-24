@@ -1,4 +1,4 @@
-import {realisticFields,animeFields,percent,toggle,color} from './preview-fields.js'
+import {realisticFields,douyinFields,animeFields,percent,toggle,color} from './preview-fields.js'
 import {animeMaterials} from './anime-materials.js'
 
 // The viewport remembers two independent choices. 'studio' is the saved
@@ -23,6 +23,26 @@ function lighting(look,p){
   return settings
 }
 
+function douyinLighting(look,p){
+  const beauty=p.beauty*.01
+  const settings=lighting(look,{...p,portrait:false,nailWindow:0,contactDetail:0,matteFloor:false,douyinBeauty:beauty})
+  if(beauty>0){
+    settings.skinLines=0
+    settings.skinCrevice=0
+    settings.skinCavity=0
+    settings.skinIndirectAO=0
+    settings.skinDry=0
+    settings.skinMottle=0
+    settings.skinEye=0
+    settings.lipFine=Math.min(look.lipFine??2,2)
+    settings.skinRoughness=Math.max(look.skinRoughness??68,Math.round(52+18*beauty))
+    settings.skinScatter=Math.max(look.skinScatter??100,96)
+    settings.skinTransmission=Math.max(look.skinTransmission??84,Math.round(72+14*beauty))
+    if(look.eyeDouyin===undefined)settings.eyeDouyin=Math.round(beauty*100)
+  }
+  return settings
+}
+
 export const fillPipelines=[
   {
     id:'realistic',label:'Realistic',icon:'Sun',
@@ -32,6 +52,15 @@ export const fillPipelines=[
     }},
     fields:realisticFields,
     resolve:lighting,
+    preview:({light,figure},look)=>{
+      light?.setMood(look.light,look)
+      figure?.updateRealisticShading?.(look)
+    }
+  },{
+    id:'douyin',label:'Douyin CG',icon:'Sparkles',
+    description:'Douyin top-beauty CG maiden finish: zero-crease expressions, silky milky-rose porcelain diffusion, warm rosy ears and soft portrait glow.',
+    fields:douyinFields,
+    resolve:douyinLighting,
     preview:({light,figure},look)=>{
       light?.setMood(look.light,look)
       figure?.updateRealisticShading?.(look)

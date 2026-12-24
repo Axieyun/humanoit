@@ -4,6 +4,7 @@ import {creatorEyesOn} from './creator-eyes.js'
 import * as T from 'three'
 import {defaults} from './complexion.js'
 import {diameter,irisCentre,irisEditor} from './iris.js'
+import {douyinEyeStrength} from './douyin-iris.js'
 import {lashTop,lashBottom} from './pigment.js'
 import {lerp,sat} from './surface.js'
 
@@ -72,7 +73,9 @@ export function cornea(data,side,origin){
     eyeCentre:{value:new T.Vector2(...irisCentre(side))},
     eyeLids:{value:new Float32Array(66)},eyeSpan:{value:new T.Vector2()},
     creatorEye:{value:0},irisNormalField:{value:pigment.map},
-    eyeRadius:{value:6},eyeWet:{value:1},eyeDepth:{value:1},eyePulse:{value:0}
+    eyeRadius:{value:6},eyeWet:{value:1},eyeDepth:{value:1},eyePulse:{value:0},
+    douyinEye:{value:0},douyinCatch:{value:.86},douyinGlow:{value:.76},
+    douyinGlowTint:{value:new T.Color('#ecc6be')}
   }
   uniforms.tintGlobe=uniforms['tint'+keySlot]
   uniforms.finishGlobe=uniforms['finish'+keySlot]
@@ -84,7 +87,7 @@ export function cornea(data,side,origin){
       .replace('#include <normal_fragment_maps>',diffuseNormal)
       .replace('#include <opaque_fragment>',reflection)
   }
-  material.customProgramCacheKey=()=>'forma-eye-2'
+  material.customProgramCacheKey=()=>'forma-eye-3'
   material.addEventListener('dispose',()=>pigment.normal?.dispose())
   let last,orient
   function update(options,head,pupil=0){
@@ -96,6 +99,10 @@ export function cornea(data,side,origin){
     uniforms.irisNormalField.value=pigment.normal||pigment.map
     uniforms.eyeWet.value=sat((options.eyeWetness??defaults.eyeWetness)*.01)
     uniforms.eyeDepth.value=sat((options.eyeIrisDepth??defaults.eyeIrisDepth)*.01)
+    uniforms.douyinEye.value=douyinEyeStrength(options)
+    uniforms.douyinCatch.value=sat((options.eyeCatchlight??86)*.01)
+    uniforms.douyinGlow.value=sat((options.eyeCrescent??76)*.01)
+    uniforms.douyinGlowTint.value.set(options.eyeGlowColor??'#ecc6be')
     const a=head?.anchor??data.anchor
     if(a===last)return
     last=a
@@ -135,7 +142,8 @@ vEyeFrame=mat3(normalize(normalMatrix*eyeAxis[0]),normalize(normalMatrix*eyeAxis
 const fragmentHeader=varying+`
 uniform vec4 tintGlobe,finishGlobe,tintEyeShell,tintLacrimalFluid;
 uniform vec2 eyeCentre,eyeSpan,eyeLids[33];
-uniform float eyeRadius,eyeWet,eyeDepth,eyePulse,creatorEye;
+uniform float eyeRadius,eyeWet,eyeDepth,eyePulse,creatorEye,douyinEye,douyinCatch,douyinGlow;
+uniform vec3 douyinGlowTint;
 uniform sampler2D irisNormalField;
 float gaussian(float x){return exp(-x*x);}
 `
@@ -165,7 +173,7 @@ vec4 fibre=texture2D(map,through-layer);
 vec3 tissue=mix(stroma.rgb,fibre.rgb,.33*fibre.a);
 float structure=stroma.a-.5;
 tissue*=1.+mix(.39,.08,creatorEye)*structure;
-diffuseColor.rgb*=mix(tissue,vec3(dot(tissue,vec3(.28,.59,.13))),.14*corneal);
+diffuseColor.rgb*=mix(tissue,vec3(dot(tissue,vec3(.28,.59,.13))),.14*corneal*(1.-douyinEye));
 if(tintGlobe.a>0.&&tintGlobe.x>=0.){
   vec3 color=tintGlobe.rgb*mix(vec3(1.),diffuseColor.rgb,finishGlobe.w);
   diffuseColor.rgb=mix(diffuseColor.rgb,color,tintGlobe.a);
@@ -178,9 +186,12 @@ float above=lid.x-vLidPoint.y;
 float below=vLidPoint.y-lid.y;
 float openEye=smoothstep(.12,2.8,lid.x-lid.y);
 float corners=smoothstep(.02,.31,across)*(1.-smoothstep(.76,1.,across));
-float contact=(.16+.84*smoothstep(-.6,4.8,above))*(.33+.67*smoothstep(-.13,1.87,below));
-contact*=mix(.47,1.,corners);
-diffuseColor.rgb*=contact*mix(vec3(1.23,.77,.74),vec3(1.),corners);
+float topMin=mix(.16,.54,douyinEye),topSpan=mix(4.8,2.15,douyinEye);
+float botMin=mix(.33,.74,douyinEye),cornerMin=mix(.47,.84,douyinEye);
+float contact=(topMin+(1.-topMin)*smoothstep(-.6,topSpan,above))*(botMin+(1.-botMin)*smoothstep(-.13,1.87,below));
+contact*=mix(cornerMin,1.,corners);
+vec3 cornerTint=mix(vec3(1.23,.77,.74),vec3(1.05,.94,.95),douyinEye);
+diffuseColor.rgb*=contact*mix(cornerTint,vec3(1.),corners);
 if(tintEyeShell.a>0.&&tintEyeShell.x>=0.)
   diffuseColor.rgb=mix(diffuseColor.rgb,tintEyeShell.rgb,(1.-contact)*tintEyeShell.a);
 `
@@ -239,9 +250,26 @@ float gloss=mix(.09,1.55,eyeWet);
 if(tintGlobe.a>0.&&finishGlobe.x>=0.)gloss=mix(gloss,1.55*(1.-finishGlobe.x),tintGlobe.a);
 if(tintLacrimalFluid.a>0.&&tintLacrimalFluid.x>=0.)
   film=mix(film,tintLacrimalFluid.rgb*(film+.3),tintLacrimalFluid.a);
-outgoingLight=totalDiffuse*mix(1.,.78,corneal)+totalEmissiveRadiance;
-outgoingLight+=diffuseColor.rgb*focused*corneal*.34;
+outgoingLight=totalDiffuse*mix(1.,mix(.78,1.02,douyinEye),corneal)+totalEmissiveRadiance;
+outgoingLight+=diffuseColor.rgb*focused*corneal*mix(.34,.52,douyinEye);
+float lowerGlass=smoothstep(.12,-.64,irisPoint.y)*gaussian((length(irisPoint)-.58)/.22);
+float catchVis=smoothstep(-.12,.42,above)*smoothstep(-.10,.40,below)*openEye*corneal;
+outgoingLight+=(diffuseColor.rgb*.62+douyinGlowTint*.38)*lowerGlass*catchVis*douyinEye*douyinGlow*.20;
+vec2 specUV=q/eyeRadius-localView.xy*.20;
+vec2 d1=specUV-vec2(-.29,.17);
+vec2 r1=vec2(d1.x*.927-d1.y*.375,d1.x*.375+d1.y*.927)/vec2(.172,.118);
+float l1=length(r1);
+float mainDot=1.-smoothstep(.68,1.02,l1);
+float mainHalo=exp(-3.6*l1*l1)*.28;
+float l2=length((specUV-vec2(.32,-.23))/vec2(.064,.058));
+float secDot=1.-smoothstep(.48,1.02,l2);
+float secHalo=exp(-4.0*l2*l2)*.22;
+float l3=length((specUV-vec2(-.08,.28))/vec2(.058,.044));
+float microDot=(1.-smoothstep(.48,1.02,l3))*.78;
+float rimArc=smoothstep(.66,.94,length(specUV))*(1.-smoothstep(.96,1.08,length(specUV)))*smoothstep(-.15,.55,-specUV.y)*.14;
+vec3 douyinSpec=vec3(1.96,1.91,1.90)*(mainDot*1.42+mainHalo+secDot*1.08+secHalo*.48+microDot*.95)+douyinGlowTint*rimArc*1.05;
+outgoingLight+=douyinSpec*catchVis*douyinEye*douyinCatch;
 outgoingLight+=gloss*visibility*mix(.18,1.,corneal)*min(.22,fresnel)*reflected;
-outgoingLight+=gloss*openEye*meniscus*film*corners*(.68+.19*sin(127.*across)+.13*cos(69.*across));
+outgoingLight+=gloss*openEye*meniscus*(film+vec3(.42,.38,.40)*douyinEye*douyinCatch)*corners*mix(1.,1.85,douyinEye*douyinCatch)*(.68+.19*sin(127.*across)+.13*cos(69.*across));
 #include <opaque_fragment>
 `

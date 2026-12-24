@@ -1,6 +1,7 @@
 import {mapSize} from '../skin/face-map.js'
 import {lidGLSL} from './periocular.js'
 import {lipGLSL} from './vermilion.js'
+import {douyinBeautyGLSL,douyinBeautyUniforms,updateDouyinBeauty} from './douyin-makeup.js'
 import * as T from 'three'
 import {smooth,bell,spot,random,sat} from './surface.js'
 import {lipBounds} from './pigment.js'
@@ -112,7 +113,7 @@ export function complexionUniforms(){
   tex.anisotropy=4
   tex.needsUpdate=true
   const uniforms={
-    eyeClosure:{value:new T.Vector2()},dermis:{value:tex},skinFinish:{value:new T.Vector4()},cosmetics:{value:new T.Vector3()},
+    eyeClosure:{value:new T.Vector2()},douyinLid:{value:0},...douyinBeautyUniforms(),dermis:{value:tex},skinFinish:{value:new T.Vector4()},cosmetics:{value:new T.Vector3()},
     enamelTint:{value:new T.Color()},vermilionTint:{value:new T.Color()},lipFinish:{value:new T.Vector4()},lipBounce:{value:0},lipShelfShade:{value:0},
     lipResponse:{value:new T.Vector2()},lowerLipTint:{value:new T.Color()},lipControls:{value:new T.Vector3()}
   }
@@ -127,6 +128,7 @@ export function complexionUniforms(){
     uniforms.lipBounce.value=value(look,'lipBounce')
     uniforms.lipShelfShade.value=look.lipMap?sat((look.lowerLipShade||0)*.01):0
     uniforms.lipFinish.value.set(value(look,'lipGradient'),value(look,'lipFine'),value(look,'lipFeather'),value(look,'lipCorners'))
+    uniforms.douyinLid.value=updateDouyinBeauty(uniforms,look)
   }
   update(defaults)
   return {uniforms,update,dispose:()=>tex.dispose()}
@@ -150,6 +152,7 @@ vec4 complexionSample(vec3 p) {
   return texture(dermis,vec3(st.zy+.13,0.))*w.x + texture(dermis,vec3(st.xz-.61,0.))*w.y + texture(dermis,vec3(st.xy,0.))*w.z;
 }
 ${lidGLSL}
+${douyinBeautyGLSL}
 // The lip seal and nostrils share vFeatures.y. Keep contact color at the
 // lips only. The nasal mask locates tissue, not the depth of its shadow.
 float nasalRegion(vec3 p,float visibility){

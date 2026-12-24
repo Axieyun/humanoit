@@ -19,6 +19,7 @@ export const starter={
   feet:[...builtInFeet,footsiePreset],
   faces:[
     {id:'neutral',label:'Neutral',recommendedFill:'realistic'},
+    {id:'douyin',label:'Douyin CG',base:'neutral',recommendedFill:'douyin'},
     {id:'anime',label:'Anime',base:'neutral',animeFace:true,recommendedFill:'anime'}
   ],
   garments:[

@@ -16,6 +16,24 @@ export const realisticFields=[
   {...toggle('deepDiffusion','Second diffusion layer',false),requires:'diffusion'}
 ]
 
+export const douyinFields=[
+  {...percent('beauty','Beauty glow',88),group:'Douyin CG'},
+  {...percent('aegyoSal','Aegyo-sal 卧蚕',84),group:'Douyin Makeup'},
+  percent('glitter','Eye shimmer 眼头亮片',74),
+  percent('noseSculpt','Nose sculpt 立体鼻光',86),
+  percent('midfaceBlush','Midface blush 面中腮红',72),
+  percent('creaseErase','Crease erase 结构去痕',92),
+  percent('lipGlow','Jelly lips 嘟嘟水光唇',78),
+  percent('faceContour','Soft contour 微修容',22),
+  {id:'exposure',label:'Exposure offset',type:'number',min:-2,max:2,step:.05,default:0,unit:'EV',group:'Lighting'},
+  percent('key','Key light',100,200),percent('fill','Fill light',106,200),
+  percent('ambient','Ambient light',104,200),percent('edge','Rim and back lights',60,200),
+  {...percent('microrelief','Microrelief',35,200),group:'Surface'},
+  percent('reflections','Skin reflections',55,200),
+  {...percent('diffusion','Skin diffusion',0),group:'Screen-space diffusion'},
+  {...toggle('deepDiffusion','Second diffusion layer',false),requires:'diffusion'}
+]
+
 const angle=(id,label,initial,min,max)=>({id,label,type:'number',min,max,step:1,unit:'°',default:initial})
 export const animeFields=[
   angle('azimuth','Light direction',-14,-180,180),angle('elevation','Light height',45,-30,90),

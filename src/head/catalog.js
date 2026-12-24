@@ -31,7 +31,7 @@ function presetShape(id){
 export function faceSettings(preset='neutral',previous={}){
   const {expression={},rawExpression={},lashes='default',teeth={},scale=1}=previous
   return {values:{},symmetry:true,edits:{},strokes:{},pairedLayout:true,pins:[],transforms:{},blend:{},blendMode:'both',
-    hfVariant:0,hfStrength:1,hfRegions:{},expression,rawExpression,...(previous.tissue===true?{tissue:true}:{}),lashes,teeth,...(previous.smileStyle?{smileStyle:previous.smileStyle}:{}),globalDelta:1,detailScale:1,scale,added:[],removed:[],...presetShape(preset)}
+    hfVariant:0,hfStrength:1,hfRegions:{},expression,rawExpression,...(previous.tissue===true?{tissue:true}:{}),lashes,teeth,...(previous.smileStyle?{smileStyle:previous.smileStyle}:{}),...(preset==='douyin'?{douyinCG:100}:previous.douyinCG?{douyinCG:previous.douyinCG}:{}),globalDelta:1,detailScale:1,scale,added:[],removed:[],...presetShape(preset)}
 }
 
 // Each operation is either a regional transform (patch name) or a sculpt

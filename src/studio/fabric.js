@@ -126,10 +126,12 @@ SurfaceInfo surfaceAt(float facing,float nasal) {
  float bounce=lipBounce*exp(-dot(upper,upper))*(1.-vFeatures.y)*(1.-clayMode);
  shade=mix(shade,1.,bounce);
  cavity=mix(cavity,1.,bounce);
+ liftDouyinAO(p,shade,cavity,1.-clayMode);
  SkinSample tissue=sampleSkin(p,skinColor*vPigment);
  CustomChannels mapped=applyMaps(tissue.pigment,tissue.rough,cavity,shade);
  customDetail(tissue.pigment,cavity,mapped);
  MakeupSample paint=applyMakeup(tissue.pigment,tissue.rough,cavity);
+ applyDouyinMakeup(p,tissue.variation.y+.5,tissue.pigment,tissue.rough,tissue.oil,1.-clayMode);
  materialInstance(tissue,paint);
  float footRecess;
  footSkin(tissue,p,paint.specular,footRecess);

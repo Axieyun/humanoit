@@ -8,7 +8,7 @@ const previewSettings=fields=>Object.fromEntries(fields.map(f=>[f.id,
   z.number().min(f.min).max(f.max).describe(f.label+' ('+f.unit+', step '+f.step+', default '+f.default+')')
 ]))
 const realistic=previewSettings(realisticFields),anime=previewSettings(animeFields)
-const renderStyle=z.enum(['realistic','anime'])
+const renderStyle=z.enum(['realistic','douyin','anime'])
 const mode=z.enum(['studio','clay','wire','rig'])
 const preview=z.strictObject({
   mode,renderStyle,animeFace:z.boolean(),animeFaceAvailable:z.boolean(),animeFaceActive:z.boolean(),

@@ -1,16 +1,18 @@
 import {appearanceControls} from './complexion.js'
 import {checkedPair,creatorEyesOn,eyePresetFile,readEyePreset} from './creator-eyes.js'
+import {douyinEyeControls,douyinEyeIds} from './douyin-iris.js'
 
 const extra=[
   ['eyeInnerColor','Inner color','#c5843e'],['eyeInnerMix','Inner pigment',0],
   ['eyeFibres','Radial fibres',50],['eyeFractal','Fractal detail',50],
   ['eyeCrypts','Crypt depth',50],['eyeFurrows','Contraction furrows',50],
   ['eyeRelief','Surface relief',50],['eyeRotation','Iris rotation',0,360],
-  ['eyeSeed','Pattern seed',0,99999]
+  ['eyeSeed','Pattern seed',0,99999],
+  ...douyinEyeControls
 ].map(([id,label,value,max=100])=>({id,label,default:value,min:0,max,step:1}))
 export const eyeFields=Object.fromEntries([...appearanceControls.filter(c=>c.group==='Eyes'),...extra].map(c=>[c.id,c]))
 export const eyeKeys=[...Object.keys(eyeFields),'eyeSides','eyeSource','creatorEyes']
-export const opticalKeys=['eyeIrisDepth','eyeWetness']
+export const opticalKeys=['eyeIrisDepth','eyeWetness','eyeCatchlight']
 export const eyeLook=(look,side)=>look.eyeSides?.[side]?{...look,...look.eyeSides[side]}:look
 
 // Legacy projects keep the shared fields at the top level. Painting both
@@ -30,7 +32,8 @@ function checkedFields(obj,keys){
   if(!obj||typeof obj!=='object'||Array.isArray(obj))throw Error('Invalid eye settings')
   const result={}
   for(const id of keys){
-    const value=obj[id],c=eyeFields[id]
+    const c=eyeFields[id]
+    const value=Object.hasOwn(obj,id)?obj[id]:(douyinEyeIds.has(id)?c.default:undefined)
     if(typeof c.default==='string'?!/^#[a-f\d]{6}$/i.test(value):!Number.isFinite(value)||value<c.min||value>c.max)
       throw Error('Invalid eye setting · '+c.label)
     result[id]=value

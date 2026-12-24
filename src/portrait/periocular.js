@@ -25,12 +25,13 @@ export function periocular(data,finish){
     if(row)row.fan.push(3*triangles[k+(a+1)%3],3*triangles[k+(a+2)%3])
   }
   const rows=[...points.values()]
-  let previous
-  function update(head,dirty){
+  let previous,prevBeauty=-1
+  function update(head,dirty,beauty=0){
     const p=head?.anchor??anchor
-    if(previous===p&&!dirty)return false
-    previous=p
+    if(previous===p&&prevBeauty===beauty&&!dirty)return false
+    previous=p;prevBeauty=beauty
     if(dirty)tint.set(finish.tint)
+    const soften=1-.68*sat(beauty)
     for(const {i,fan,samples,mask} of rows){
       let nx=0,ny=0,nz=0
       const x=p[i],y=p[i+1],z=p[i+2]
@@ -47,7 +48,7 @@ export function periocular(data,finish){
         const d=Math.sqrt(dx*dx+dy*dy+dz*dz+1e-10)
         horizon+=Math.max(0,(nx*dx+ny*dy+nz*dz)/(length*d)-.035)
       }
-      const shade=mask*sat(3.15*horizon/Math.max(1,samples.length))
+      const shade=mask*sat(3.15*horizon/Math.max(1,samples.length))*soften
       tint[i]=finish.tint[i]*(1-.52*shade)
       tint[i+1]=finish.tint[i+1]*(1-.68*shade)
       tint[i+2]=finish.tint[i+2]*(1-.63*shade)
@@ -61,6 +62,7 @@ export function periocular(data,finish){
 // as the lower lid lifts. Widths and distances here are millimetres.
 export const lidGLSL=`
 uniform vec2 eyeClosure;
+uniform float douyinLid;
 float lidBand(float distanceToRim,float width){
   float q=distanceToRim/width;
   return exp(-q*q);
@@ -93,7 +95,13 @@ vec3 lidColour(vec3 p,vec4 detail){
   float lashes=lidBand(lower-.32,.54)*smoothstep(23.,40.,x);
   // The fold flattens as the upper lid unrolls during a blink.
   float openLid=1.-smoothstep(.08,.97,p.x>0.?eyeClosure.x:eyeClosure.y);
-  vec3 shadow=vec3(.87,1.13,1.06)*(2.25*roots+(.055+.695*openLid)*fold+.14*crease+.44*lashes);
-  return exp(span*(vec3(.096,.061,.048)*roll-shadow));
+  float rootK=mix(2.25,1.25,douyinLid);
+  float foldK=mix(1.,.30,douyinLid);
+  float bagK=mix(.14,.02,douyinLid);
+  float lowK=mix(.44,.08,douyinLid);
+  vec3 shadow=vec3(.87,1.13,1.06)*(rootK*roots+(.055+.695*openLid)*foldK*fold+bagK*crease+lowK*lashes);
+  vec3 aegyo=mix(vec3(.096,.061,.048),vec3(.135,.095,.102),douyinLid)*roll;
+  vec3 peach=vec3(.045,-.038,-.030)*lidBand(lower-1.35,1.45)*douyinLid;
+  return exp(span*(aegyo+peach-shadow));
 }
 `

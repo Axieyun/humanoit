@@ -1,5 +1,6 @@
 import {updateAnimeUniforms} from './anime-lighting.js'
 import {updateSkinHighlights} from '../skin/material.js'
+import {updateDouyinBeauty} from '../portrait/douyin-makeup.js'
 import {resolvePipeline} from './preview-pipelines.js'
 import {animeAttachment} from '../portrait/anime.js'
 import {animeHair} from '../portrait/anime-hair.js'
@@ -290,6 +291,8 @@ export async function createFigure(body) {
   function updateRealisticShading(look){
     const view=materialView(look)
     updateSkinHighlights(surface.uniforms,view)
+    if(surface.uniforms.douyinLid)surface.uniforms.douyinLid.value=updateDouyinBeauty(surface.uniforms,view)
+    portrait?.previewEyes(view)
     recolorToePlates(mesh,view)
     recolorFingerNails(mesh,view)
   }

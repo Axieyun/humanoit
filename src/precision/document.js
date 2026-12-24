@@ -51,6 +51,8 @@ export function parseFace(obj,head){
   checkNeckFit(doc.head.neckFit)
   const compression=doc.head.smileCompression
   if(compression!==undefined&&(!Number.isFinite(compression)||compression<0||compression>100))throw Error('Invalid smile compression')
+  const douyin=doc.head.douyinCG
+  if(douyin!==undefined&&(!Number.isFinite(douyin)||douyin<0||douyin>100))throw Error('Invalid Douyin CG smooth')
   if(doc.head.anatomy!=null){
     const allowed=new Set(Object.values(anatomy).flat().map(c=>c.id))
     for(const [side,values] of Object.entries(doc.head.anatomy)){

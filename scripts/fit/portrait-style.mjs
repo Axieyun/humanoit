@@ -40,7 +40,8 @@ export function variant(base,patch){
   fields(patch,{head:true,look:true,lighting:true})
   if('head' in patch){
     const source=patch.head
-    fields(source,{values:true,anatomy:true,lashes:true})
+    fields(source,{values:true,anatomy:true,lashes:true,douyinCG:true})
+    if('douyinCG' in source)head.douyinCG=number('douyinCG',source.douyinCG,0,100)
     if('lashes' in source){
       if(!lashes.some(c=>c.id===source.lashes)&&source.lashes!=='none')throw Error('Unknown lash style')
       head.lashes=source.lashes
@@ -181,7 +182,7 @@ async function setup({source,headFile}){
     state.head.expression={}
     state.head.rawExpression={}
     if(state.head.teeth)delete state.head.teeth.jawOpen
-    Object.assign(state.look,{hair:'none',showHair:false,shade:'studio',renderStyle:'realistic'})
+    Object.assign(state.look,{hair:'none',showHair:false,shade:'studio',renderStyle:card.recommendedFill==='douyin'||state.head.douyinCG>0?'douyin':'realistic'})
     await ctx.openIdentity(state)
     ctx.draw()
     const saved=captureFace(state)

@@ -27,13 +27,14 @@ export function browWidth(t,m){
   return (2.37+1.06*m)*(.81+.22*sin(PI*t))*(1-.746*smooth(.51,1.08,t))
 }
 
-function tintAt(a,i,m,c,arches){
+function tintAt(a,i,m,c,arches,douyin=0){
   const x=abs(a[i])*1000,y=a[i+1]*1000-1600,z=a[i+2]*1000
   if(y< -110||y>112||x>94||z< -35)return
   let r=1,g=1,b=1
   function dye(t,R,G,B){
     r*=1+t*(R-1);g*=1+t*(G-1);b*=1+t*(B-1)
   }
+  const clean=1-.85*douyin
   if(z>42){
     const cheek=spot(x,y,43,-18,24,20)
     const nose=spot(x,y,3,-31,17,13)
@@ -41,22 +42,22 @@ function tintAt(a,i,m,c,arches){
     const under=spot(x,y,32,.4,16,4)
     const jaw=spot(x,y,21,-73,37,25)
     const hue=.5+.5*sin(x*.25+y*.31)*sin(x*.43-y*.56)
-    dye(.73*cheek+.42*nose,1.068,.787,.844)
-    dye(under,.884,.86,.96)
-    dye(socket,.836,.755,.742)
-    dye(hue*.042,1.07,.33,.46)
+    dye((.73*cheek+.42*nose)*(1-.35*douyin),1.068,.787,.844)
+    dye(under*clean,.884,.86,.96)
+    dye(socket*clean,.836,.755,.742)
+    dye(hue*.042*clean,1.07,.33,.46)
     const pore=sin(i*18.7254)*sin(i*2.2813)
-    dye((.053+.047*cheek)*pore,1.28,1.55,1.51)
+    dye((.053+.047*cheek)*pore*clean,1.28,1.55,1.51)
     const beard=smooth(-17,-57,y)*(1-smooth(57,78,x))*smooth(48,89,z)
     const muzzle=spot(x,y,8,-53,24,6.4)
-    dye(min(1,beard*.73+jaw*.29+muzzle*.56)*m,.733,.819,.891)
+    dye(min(1,beard*.73+jaw*.29+muzzle*.56)*m*clean,.733,.819,.891)
     const t=(x-11.8)/42.2
     const tc=max(0,min(1,t))
     const dy=(y-browY(tc,m,Math.sign(a[i])))/(browWidth(tc,m)+.63)
     const arch=bell(dy*.88)*smooth(-.06,.12,t)*(1-smooth(.79,1.045,t))
     if(arch>.0001)arches.set(i,arch)
     dye(arch,.217,.178,.172)
-    dye(spot(x,y,35,14,16,3.85)*(1-.37*m),.607,.49,.52)
+    dye(spot(x,y,35,14,16,3.85)*(1-.37*m)*(1-.75*douyin),.607,.49,.52)
     if(y>1&&y<18&&x>16&&x<50){
       const u=at(a,lashTop,x,1),v=at(a,lashTop,x,2)
       const lash=bell((y-u)/1.07)*bell((z-v)/1.86)*smooth(17,23,x)*(1-smooth(45,48,x))
@@ -64,21 +65,21 @@ function tintAt(a,i,m,c,arches){
       const ly=at(a,lashBottom,x,1),lz=at(a,lashBottom,x,2)
       const line=bell((y-ly)/.71)*bell((z-lz)/1.15)*smooth(22,32,x)*(1-smooth(44,46,x))
       const water=bell((y-ly-.69)/.52)*bell((z-lz+.81)/.92)
-      dye(line,.52,.373,.355)
+      dye(line*(1-.72*douyin),.52,.373,.355)
       dye(water,1.091,.812,.83)
-      dye(spot(x,y,19.4,5.8,3,1.85),.96,.45,.49)
-      dye(spot(x,y,20.3,5.24,2.9,.53),.8,.62,.58)
+      dye(spot(x,y,19.4,5.8,3,1.85)*(1-.45*douyin),.96,.45,.49)
+      dye(spot(x,y,20.3,5.24,2.9,.53)*clean,.8,.62,.58)
       dye(spot(x,y,19.7,5.91,1.42,.43),1.19,1.12,1.1)
     }
     if(y< -46&&y> -81&&x<29&&z>96){
       // The continuous colour transition is evaluated per fragment.
-      dye(spot(x,y,25.7,-64.9,3.1,1.94),.48,.37,.32)
+      dye(spot(x,y,25.7,-64.9,3.1,1.94)*(1-.95*douyin),.48,.37,.32)
     }
     if(y> -47&&y< -22&&x<23){
-      dye(spot(x,y,17.4,-36,3.46,7),.87,.74,.716)
+      dye(spot(x,y,17.4,-36,3.46,7)*(1-.96*douyin),.87,.74,.716)
     }
-    dye(spot(x,y,0,-80,13,4),.87,.802,.795)
-    dye(spot(x,y,45,40,19,35),.972,.92,.91)
+    dye(spot(x,y,0,-80,13,4)*(1-.92*douyin),.87,.802,.795)
+    dye(spot(x,y,45,40,19,35)*clean,.972,.92,.91)
   }
   if(x>67&&z<43){
     const ear=spot(z,y,7,-17,23,33)*smooth(69,85,x)
@@ -89,13 +90,15 @@ function tintAt(a,i,m,c,arches){
 
 export function pigmentation(anchor){
   const first=new Float32Array(anchor.length).fill(1)
-  const second=first.slice(),tint=first.slice()
+  const second=first.slice(),cleanA=first.slice(),cleanB=first.slice(),tint=first.slice()
   const active=[]
   const roots=[]
-  const archA=new Map(),archB=new Map()
+  const archA=new Map(),archB=new Map(),archC=new Map()
   for(let i=0;i<anchor.length;i+=3)if(anchor[i+1]>1.486){
-    tintAt(anchor,i,0,first,archA)
-    tintAt(anchor,i,1,second,archB)
+    tintAt(anchor,i,0,first,archA,0)
+    tintAt(anchor,i,1,second,archB,0)
+    tintAt(anchor,i,0,cleanA,archC,1)
+    tintAt(anchor,i,1,cleanB,archC,1)
     const x=anchor[i]*1000,y=anchor[i+1]*1000-1610,z=anchor[i+2]*1000-10
     if(y> -102&&abs(x)<85){
       const a=Math.atan2(x,z),b=Math.atan2(y,Math.hypot(x,z))
@@ -103,25 +106,34 @@ export function pigmentation(anchor){
       const crop=smooth(-.08,.074,b-hairline(a,true))*(.24+.76*smooth(0,62,z))
       if(bun>0||crop>0)roots.push([i,bun,crop])
     }
-    if(first[i]!==1||second[i]!==1)active.push(i)
+    if(first[i]!==1||second[i]!==1||cleanA[i]!==1||cleanB[i]!==1)active.push(i)
   }
   const archIds=Array.from(new Set([...archA.keys(),...archB.keys()]))
   const browColor=[.217,.178,.172]
-  let prev,style,prevDensity
-  function update(m,hair,density=68){
-    if(m===prev&&hair===style&&prevDensity===density)return false
-    prev=m;style=hair;prevDensity=density
-    for(const i of active)for(let j=i;j<i+3;j++)tint[j]=lerp(first[j],second[j],m)
+  let prev,style,prevDensity,prevDouyin
+  function update(m,hair,density=68,douyin=0){
+    const dy=max(0,min(1,douyin))
+    if(m===prev&&hair===style&&prevDensity===density&&prevDouyin===dy)return false
+    prev=m;style=hair;prevDensity=density;prevDouyin=dy
+    for(const i of active)for(let j=i;j<i+3;j++){
+      const raw=lerp(first[j],second[j],m)
+      tint[j]=dy>0?lerp(raw,lerp(cleanA[j],cleanB[j],m),dy):raw
+    }
     for(const [i,bun,crop] of roots){
       const shadow=1-.66*(hair==='bun'?bun:hair==='crop'?crop:0)
-      for(let j=i;j<i+3;j++)tint[j]=lerp(first[j],second[j],m)*shadow
+      for(let j=i;j<i+3;j++){
+        const raw=lerp(first[j],second[j],m)
+        tint[j]=(dy>0?lerp(raw,lerp(cleanA[j],cleanB[j],m),dy):raw)*shadow
+      }
     }
     if(density!==68){
       const d=Math.min(1.135,Math.max(0,density/68))
       for(const i of archIds)for(let k=0;k<3;k++){
         const a=(archA.get(i)||0)*(browColor[k]-1)
         const b=(archB.get(i)||0)*(browColor[k]-1)
-        tint[i+k]=lerp(first[i+k]*(1+d*a)/(1+a),second[i+k]*(1+d*b)/(1+b),m)
+        const rA=dy>0?lerp(first[i+k],cleanA[i+k],dy):first[i+k]
+        const rB=dy>0?lerp(second[i+k],cleanB[i+k],dy):second[i+k]
+        tint[i+k]=lerp(rA*(1+d*a)/(1+a),rB*(1+d*b)/(1+b),m)
       }
     }
     return true

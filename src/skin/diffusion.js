@@ -104,6 +104,8 @@ void RE_Direct_Dermal(const in IncidentLight light, const in vec3 pos, const in 
   trans*=skinWeight*skinBack.x*back*phase*(1.-smoothstep(19.,31.,thickness))*skinRenderFlags.y;
   vec3 lit=light.color*BRDF_Lambert(mat.diffuseColor);
   vec3 response=nl+delta+trans;
+  // Douyin CG beauty mode: branchless wrap-diffuse across cheeks, chin, philtrum & ears
+  response+=max(vec3(0.),vec3(clamp(t*.76+.32,0.,1.))*vec3(1.025,.992,.990)-response)*(.40*skinSpecks.w);
   // A direct light on the side of an opened fold should not retain
   // the deep red of a grazing ray. Only the dense component varies.
   if(handBloodDepth>0.)

@@ -2,6 +2,7 @@ import {activePipeline} from '../studio/preview-pipelines.js'
 import {paletteUrl} from '../portrait/iris-palette.js'
 import {irisPreview} from '../portrait/iris-fibres.js'
 import {eyeFields,eyeLook,paintEye,materialPreset,readMaterialPreset,applyMaterialPreset,opticalKeys} from '../portrait/eye-settings.js'
+import {douyinEyeControls,douyinEyeIds,douyinIrisPresets} from '../portrait/douyin-iris.js'
 import {headPanel} from './face-panel.js'
 import {gazePad,setGaze} from './gaze.js'
 import {Color} from 'three'
@@ -10,6 +11,7 @@ import {eyePresets,eyeLimits,eyePatterns,eyeMatches,checkedPair,creatorEyesOn,
   editedPair,pairFor,eyeSide,defaultEyes,namedEyes} from '../portrait/creator-eyes.js'
 import {prepareEyeMaps,hasEyeMaps} from '../portrait/eye-atlas.js'
 import './eye-panel.css'
+const douyinPairs=douyinIrisPresets.map(p=>({...materialPreset(p.look,p.name),meta:p}))
 const proceduralPairs=[
   materialPreset({eyeColor:'#648db4',eyeInnerMix:54,eyeSeed:7212,eyeFractal:78,eyeFibres:69,eyePupil:25,eyeCrypts:71},'Blue amber'),
   materialPreset({eyeColor:'#597d66',eyeInnerColor:'#b4b77d',eyeInnerMix:46,eyeSeed:230,eyeFurrows:74,eyeRing:69,eyeRelief:64},'Jade'),
@@ -97,6 +99,7 @@ export function eyePanel(ctx){
   const readField=id=>eyeLook(ctx.s.look,side==='right'?'right':'left')[id]??eyeFields[id].default
   const change=(id,value,phase)=>edit(look=>{
     if(id==='eyeInnerColor'&&phase==='drag'&&!readField('eyeInnerMix'))paintEye(look,side,'eyeInnerMix',65)
+    if(id!=='eyeDouyin'&&douyinEyeIds.has(id)&&!readField('eyeDouyin'))paintEye(look,side,'eyeDouyin',100)
     paintEye(look,side,id,value)
   },phase)
   const field=id=>{
@@ -115,7 +118,7 @@ export function eyePanel(ctx){
       ctx.watch(()=>{input.value=readField(id);out.textContent=input.value.toUpperCase()})
       return row(c.label,div('eye-color',h('label','eye-color-input',input),out,tool('RotateCcw','Reset '+c.label,reset)),'color-row')
     }
-    return slider(ctx,{...c,unit:id==='eyeRotation'?'°':'%'},()=>readField(id),(v,p)=>change(id,v,p),{saved:values,restore})
+    return slider(ctx,{...c,unit:(id==='eyeRotation'||id==='eyeCrescentAngle')?'°':'%'},()=>readField(id),(v,p)=>change(id,v,p),{saved:values,restore})
   }
   if(ctx.sub==='Optics')panel.append(section(ctx,'Reflections and depth',opticalKeys.map(field),true))
   if(!enabled){
@@ -138,7 +141,8 @@ export function eyePanel(ctx){
       const variation=row('Pattern seed',div('eye-line',seed,
         tool('RefreshCw','New pattern',()=>change('eyeSeed',1+Math.floor(Math.random()*99999))),
         tool('RotateCcw','Reset pattern',()=>edit(look=>{for(const k of active)paintEye(look,k,'eyeSeed',eyeLook(ctx.origin.state.look,k).eyeSeed??0)}))),'eye-seed')
-      panel.append(section(ctx,'Iris color',[palette,field('eyeColor'),field('eyeInnerColor'),field('eyeInnerMix')],true),
+      panel.append(section(ctx,'Douyin Iris',douyinEyeControls.map(([id])=>field(id)),true),
+        section(ctx,'Iris color',[palette,field('eyeColor'),field('eyeInnerColor'),field('eyeInnerMix')],true),
         section(ctx,'Iris and pupil',['eyeIris','eyePupil','eyeRing'].map(field),true),
         section(ctx,'Iris texture',[variation,...['eyeRotation','eyeFibres','eyeFractal','eyeCrypts','eyeFurrows','eyeRelief'].map(field)],true))
     }else panel.append(section(ctx,'Sclera',['eyeVeins','eyeVesselReach'].map(field),true))
@@ -201,6 +205,18 @@ function presetsPanel(ctx,panel,current,enabled,setPair,applyPreset){
   const base=namedEyes(ctx.s.preset)
   const restore=button(base?'Character eyes':'Creator defaults',()=>setPair(base||defaultEyes),'RotateCcw','link')
   const library=section(ctx,'My eye presets',[user,div('eye-line',saveName,load,write),save],true,span('eye-count',String(stored.length)))
+  const douyinButtons=div('eye-pairs',douyinPairs.map(p=>{
+    const b=button(p.name,()=>applyPreset(p),'','secondary')
+    b.title=p.meta.name+' · '+p.meta.zh
+    const dot=span('eye-sample')
+    dot.style.background=
+      'radial-gradient(circle at 34% 32%, #ffffff 0 11%, transparent 13%),'+
+      'radial-gradient(circle at 67% 69%, #ffffff 0 5%, transparent 7%),'+
+      'radial-gradient(circle at 50% 68%, '+p.left.eyeGlowColor+' 0 38%, transparent 62%),'+
+      'radial-gradient(#0b070c 22%, '+p.left.eyeColor+' 52%, '+p.left.eyeRimColor+' 74%)'
+    b.prepend(dot)
+    return b
+  }))
   const pairs=div('eye-pairs',proceduralPairs.map(p=>{
     const b=button(p.name,()=>applyPreset(p),'','secondary')
     const dot=span('eye-sample')
@@ -208,7 +224,8 @@ function presetsPanel(ctx,panel,current,enabled,setPair,applyPreset){
     b.prepend(dot)
     return b
   }))
-  panel.append(section(ctx,'Procedural pairs',[pairs],true),section(ctx,'Creator pairs',[grid,div('eye-line',selection,apply),restore],true),
+  panel.append(section(ctx,'Douyin Iris',[douyinButtons],true),
+    section(ctx,'Procedural pairs',[pairs],true),section(ctx,'Creator pairs',[grid,div('eye-line',selection,apply),restore],true),
     library,div('pad',info('Presets apply to both eyes. Save the active material, colors and optics as a pair.')))
   return panel
 }

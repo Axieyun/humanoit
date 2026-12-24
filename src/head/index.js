@@ -7,6 +7,7 @@ import {neckBlend} from './neck.js'
 import {createSupport} from './support.js'
 import {jawFit} from './jaw.js'
 import {smileCorrective} from './smile.js'
+import {douyinCGCorrective,filterDouyinExpression} from './douyin-cg.js'
 import {createRegions,applyTransformEdit} from './regions.js'
 import {bindFaceModel} from '../conform/face-projection.js'
 import {createDmt} from './dmt.js'
@@ -129,6 +130,7 @@ export async function loadHead(data,options={}){
   const jointsOnly=expressionMap(db),volume=createTissue(data)
   const {anchor}=data,bindInverse=frame(anchor).invert()
   const compress=smileCorrective(db,anchor),blendNeck=neckBlend(anchor)
+  const douyinCG=douyinCGCorrective(db,anchor,data.triangles)
   const base=toAnchor(anchor,db,db.native)
   const precision=precisionLayer(db,anchor),closeLids=lidClosure(db,anchor)
   // Keep the field attached to the displayed head. A thumbnail or a
@@ -173,7 +175,7 @@ export async function loadHead(data,options={}){
     return Object.hasOwn(allPresets,id)||!!nativeIdentity(db,id)
   }
   function fit(settings,preview){
-    const {expression,rawExpression,tissue,smileCompression,smileStyle,teeth,lashes,precision:points,smoothing,localSmoothing,anatomy,hfVariant,hfStrength,hfRegions,hfIterations,neckFit,...shape}=settings
+    const {expression,rawExpression,tissue,smileCompression,douyinCG:douyinStrength,smileStyle,teeth,lashes,precision:points,smoothing,localSmoothing,anatomy,hfVariant,hfStrength,hfRegions,hfIterations,neckFit,...shape}=settings
     const key=JSON.stringify(shape)
     if(key!==shapeKey){
       const entry=importedNeutral(db,shape)
@@ -226,7 +228,7 @@ export async function loadHead(data,options={}){
     if(db.jointNames?.length!==JOINTS)throw Error('The face binding tables need to be refreshed.')
     const fit=neutral(settings),base=delta
     return {...fit,jointNames:db.jointNames.slice(),mask:db.mask.slice(),transform:db.fit.slice(),
-      channels:(raw,output)=>evaluateChannels(db,styleSmile(db,raw,settings.smileStyle),output,settings.anatomy),raw:pose=>express(pose,fit.head,base)}
+      channels:(raw,output)=>evaluateChannels(db,filterDouyinExpression(db,styleSmile(db,raw,settings.smileStyle),settings.douyinCG),output,settings.anatomy),raw:pose=>express(pose,fit.head,base)}
   }
   // Capture the fitted identity once. A live eye preview reuses this
   // palette without changing the authored geometry cache or body solver.
@@ -248,7 +250,7 @@ export async function loadHead(data,options={}){
     return tables
   }
   function previewPose(settings){
-    return poseFromFit(db,anchor,settings,previewState(settings),rig,closeLids,compress)
+    return poseFromFit(db,anchor,settings,previewState(settings),rig,closeLids,compress,douyinCG)
   }
   function presentation(settings,inspectTeeth,preview){
     // The body solver owns neck placement. It does not alter the local
@@ -282,9 +284,9 @@ export async function loadHead(data,options={}){
         const open=clamp(settings.teeth?.jawOpen??0,0,1)
         pose=jointsOnly({expression:{smile:.62,stretch:spread,upperLip:clamp(.95+exposure,0,1),
           lowerLip:clamp(.897+exposure+.105*open,0,1),jawOpen:.052+.898*open+.092*open*(1-open)}})
-      }else pose=styleSmile(db,raw,settings.smileStyle)
+      }else pose=filterDouyinExpression(db,styleSmile(db,raw,settings.smileStyle),settings.douyinCG)
       const posed=toAnchor(anchor,db,rig(fitted,posing,pose,undefined,undefined,settings.anatomy))
-      const p=inspectTeeth?posed:compress(posed,raw,settings.smileCompression)
+      const p=inspectTeeth?posed:douyinCG(compress(posed,raw,settings.smileCompression),raw,settings.douyinCG,resting)
       if(simulate)volume.deform(rest,p.subarray(0,HEAD*3),expr)
       const part=(lo,hi)=>p.subarray(3*lo,hi===undefined?p.length:3*hi)
       const {jawOpen,...dentition}=settings.teeth??{}
@@ -333,12 +335,14 @@ export async function loadHead(data,options={}){
 
 // A worker can animate the exact fitted identity, including imported faces,
 // without loading project storage or running the identity fitter again.
-export function poseFromFit(db,anchor,settings,{rest,base,lids,entry},rig=createRig(db,anchor),closeLids=lidClosure(db,anchor),compress=smileCorrective(db,anchor)){
+export function poseFromFit(db,anchor,settings,{rest,base,lids,entry},rig=createRig(db,anchor),closeLids=lidClosure(db,anchor),compress=smileCorrective(db,anchor),douyinCG){
   const tmp=new Float32Array(rest.length)
+  const restAnchor=douyinCG?toAnchor(anchor,db,rest):null
   return (raw,out)=>{
     const pose=closeLids(base,lids.open,raw,lids)
     const fitted=pose===base?rest:fitVariants(db,pose,settings,entry)
-    return compress(toAnchor(anchor,db,rig(fitted,pose,styleSmile(db,raw,settings.smileStyle),tmp,undefined,settings.anatomy),out),raw,settings.smileCompression)
+    const shaped=compress(toAnchor(anchor,db,rig(fitted,pose,filterDouyinExpression(db,styleSmile(db,raw,settings.smileStyle),settings.douyinCG),tmp,undefined,settings.anatomy),out),raw,settings.smileCompression)
+    return douyinCG?douyinCG(shaped,raw,settings.douyinCG,restAnchor):shaped
   }
 }
 

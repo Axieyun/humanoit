@@ -48,7 +48,7 @@ export function createPortrait(data,closure){
     eye.update(current.frame,current.options,head,pupil)
     articulate.update(head,current.options)
     surfaces.update(head,current.options)
-    socket.update(head,false)
+    socket.update(head,false,current.options?.realisticShading?.douyinBeauty??0)
   }
   function update(m,options){
     // Small changes to the body frame score would regenerate every brow
@@ -65,8 +65,9 @@ export function createPortrait(data,closure){
     surfaces.update(head,options)
     const brow=browStyle(options,f,head?.brows)
     attach(head,brow,m.preview?.scalp)
-    const dirty=finish.update(options,pigment.update(f,options.hair,brow.density*(1-brow.strength)),brow)
-    return socket.update(head,dirty)
+    const beauty=options?.realisticShading?.douyinBeauty??0
+    const dirty=finish.update(options,pigment.update(f,options.hair,brow.density*(1-brow.strength),beauty),brow)
+    return socket.update(head,dirty,beauty)
   }
   function dispose(){
     surfaces.dispose();articulate.dispose()
@@ -86,6 +87,7 @@ export function createPortrait(data,closure){
   function previewEyes(look){
     if(!current||!inheritSource(look))return
     for(const key of eyeKeys)current.options[key]=look[key]
+    if(look.realisticShading)current.options.realisticShading=look.realisticShading
     eye.update(current.frame,current.options,current.head)
   }
   return {group,face,hair:classic,creatorHair:groom.group,tint:socket.tint,update,moveEyes,previewEyes,dispose}

@@ -3,6 +3,7 @@ import {bakeEye,eyeTile} from './eye-atlas.js'
 import {Color,DataTexture,LinearFilter,LinearMipmapLinearFilter,SRGBColorSpace} from 'three'
 import {defaults} from './complexion.js'
 import {lerp,smooth,sat,random,TAU,bell} from './surface.js'
+import {douyinEyeStrength,paintDouyinEye} from './douyin-iris.js'
 
 export const diameter=26.18
 export const irisCentre=side=>[-.37*side,-1.18]
@@ -175,9 +176,11 @@ export function irisEditor(side){
     const {eyeColor=defaults.eyeColor,eyeIris=defaults.eyeIris,eyePupil=defaults.eyePupil,
       eyeRing=defaults.eyeRing,eyeVeins=defaults.eyeVeins,eyeVesselReach=defaults.eyeVesselReach,
       eyeFibres=50,eyeFractal=50,eyeCrypts=50,eyeFurrows=50,eyeRelief=50,eyeRotation=0,eyeSeed=0,
-      eyeInnerColor='#c5843e',eyeInnerMix=0}=look
+      eyeInnerColor='#c5843e',eyeInnerMix=0,
+      eyeDouyin=0,eyeGlowColor='#ecc6be',eyeRimColor='#2d1a1f',eyeCrescent=76,eyeCrescentAngle=270,eyeSparkle=56}=look
     const key=[eyeColor,eyeIris,eyePupil,eyeRing,eyeVeins,eyeVesselReach,eyeFibres,eyeFractal,eyeCrypts,
-      eyeFurrows,eyeRelief,eyeRotation,eyeSeed,eyeInnerColor,eyeInnerMix].join('|')
+      eyeFurrows,eyeRelief,eyeRotation,eyeSeed,eyeInnerColor,eyeInnerMix,
+      eyeDouyin,eyeGlowColor,eyeRimColor,eyeCrescent,eyeCrescentAngle,eyeSparkle].join('|')
     if(key===last)return radius
     last=key
     if(patternSeed!==eyeSeed){
@@ -227,6 +230,10 @@ export function irisEditor(side){
       data[i+1]=byte(lerp(data[i+1],lerp(9,lum*(lerp(G,(pigment>>8)&255,mix)*.88+11+amber*9)+rim*24,inner),outer))
       data[i+2]=byte(lerp(data[i+2],lerp(13,lum*(lerp(B,pigment&255,mix)*.85+17-amber*B*.28)+rim*28,inner),outer))
       data[i+3]=byte(128+245*eyeRelief*.02*(relief-.5)*inner*outer)
+    }
+    if(douyinEyeStrength(look)>0){
+      const [cx,cy]=irisCentre(side)
+      paintDouyinEye({data,samples,pattern,columns,rows,turn,radius,pupil,ring,look,side,size,pixels,diameter,cx,cy})
     }
     map.needsUpdate=true
     return radius

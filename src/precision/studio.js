@@ -302,7 +302,9 @@ function inspector(){
         if(pose&&expression){expression='';refreshPreview()}
         h[field][c.id]=v
       },c.min,c.max,c.step,'',c.id))
-      if(pose&&c.id==='smile')panel.append(line('Smile compression',()=>h.smileCompression??0,v=>h.smileCompression=v,0,100,1,'%'))
+      if(pose&&c.id==='smile')panel.append(
+        line('Smile compression',()=>h.smileCompression??0,v=>h.smileCompression=v,0,100,1,'%'),
+        line('Douyin CG smooth',()=>h.douyinCG??0,v=>h.douyinCG=v,0,100,1,'%'))
     }
   }
   if(tab==='Look'){

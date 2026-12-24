@@ -25,11 +25,12 @@ export async function opticsAttribute(engine,n){
 // A stronger reflection tightens the mobile oil film independently of
 // the broader tissue reflection. Keep the original inspection channel.
 export function updateSkinHighlights(uniforms,look,s=readSkin(look)){
-  const {microrelief=100,reflections=100}=look.realisticShading??{}
+  const {microrelief=100,reflections=100,douyinBeauty=0}=look.realisticShading??{}
   const strength=reflections*.01
   uniforms.skinLight.value.x=Math.min(1,s.skinSpecular*.01*strength)
   uniforms.skinOil.value.y=Math.min(1,s.skinGloss*.01*Math.sqrt(strength))
   uniforms.skinSpecks.value.y=Math.min(1,s.skinNormal*.01*(microrelief*.01))
+  uniforms.skinSpecks.value.w=Math.max(0,Math.min(1,douyinBeauty))
 }
 export function skinMaterial(complexion){
   const lut=diffusionMap(),color=new T.Color()
