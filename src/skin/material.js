@@ -94,6 +94,7 @@ export const skinGLSL=microGLSL+libraryGLSL+bodyPatchGLSL+`
 
 uniform vec4 skinPhoto,skinCoverage,skinSurface;
 uniform vec4 skinGain,skinOil,skinRelief,skinPattern,skinRegion,skinSpecks;
+uniform float skinPoreSmooth;
 centroid varying vec2 vOptics;
 float skinMask(){
   return (1.-vFeatures.x)*(1.-vFeatures.y)*(1.-smoothstep(.09,.8,vFeatures.w));

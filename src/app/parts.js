@@ -490,10 +490,11 @@ function poseIcon(id,base){
     contrapposto:'5 22 8 13 15 11 20 17 16 22M11 12 13 23M14 35 13 23 8 29 6 35',
     stride:'3 19 10 12 20 18M10 12 12 22M2 33 12 22 19 28 22 34',
     squat:'2 13H16M15 13 19 23M19 23 6 25 10 34M19 23 10 26 16 34',
+    sitting:'8 20 9 12H15L16 20M12 12V23H18V34M12 23H16L17 34',
     reach:'4 21 9 12 16 12 23 1M12 12 13 23M7 35 13 23 17 35'
   }
   const el=document.createElementNS('http://www.w3.org/2000/svg','svg')
   attr(el,{width:30,height:40,viewBox:'0 0 24 38',fill:'none',stroke:'currentColor','stroke-width':2.6,'stroke-linecap':'round','stroke-linejoin':'round'})
-  el.innerHTML='<circle fill="currentColor" stroke="none" cx="'+(id==='squat'?15:12)+'" cy="6.2" r="3.4"/><path d="M'+(points[id]??points[base])+'"/>'
+  el.innerHTML='<circle fill="currentColor" stroke="none" cx="'+(id==='squat'?15:12)+'" cy="6.2" r="3.4"/><path d="M'+(points[id]??points[base]??points.relaxed)+'"/>'
   return el
 }

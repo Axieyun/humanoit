@@ -51,7 +51,6 @@ uniform sampler2D skinDiffusion;
 uniform vec2 skinRenderFlags;
 uniform vec4 skinSpread,skinBack,skinLight;
 uniform vec4 skinDualLobe;
-uniform float skinPoreSmooth;
 float skinExposure,skinWeight,skinOilWeight,skinFilmWidth,skinCurvature;
 vec3 skinMacroNormal,skinEnergy;
 vec3 diffuseProfile(float cosine,vec3 curvature){

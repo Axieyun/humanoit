@@ -38,7 +38,10 @@ export async function unpackRelease(root,item,archive){
       await writeFile(path,data,{flag:'wx',mode:0o600})
     }
     try{await rename(stage,release)}
-    catch(error){if(!['EEXIST','ENOTEMPTY'].includes(error.code))throw error}
+    // Windows reports EPERM when another process has already installed the
+    // same release directory. Treat it like the POSIX EEXIST/ENOTEMPTY case,
+    // then validate every file below before importing anything.
+    catch(error){if(!['EEXIST','ENOTEMPTY','EPERM'].includes(error.code))throw error}
     // An interrupted update or a second process may have installed this
     // version already. Check every file before importing from that directory.
     for(const [name,pin] of Object.entries(pins)){
