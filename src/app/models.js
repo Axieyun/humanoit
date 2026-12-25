@@ -5,8 +5,8 @@ import {loadEpic} from '../epic/index.js'
 import {defaultRanges} from '../epic/ranges.js'
 import {studioLook} from '../studio/fabric.js'
 
-import {bodyPreset,names,presetsFor,defaultPresetFor} from './studio-presets.js'
-export {names,order,presetsFor,defaultPresetFor,engines} from './studio-presets.js'
+import {bodyPreset,names,presetsFor,allPresetsFor,defaultPresetFor} from './studio-presets.js'
+export {names,order,douyinOrder,allOrder,presetsFor,allPresetsFor,defaultPresetFor,engines} from './studio-presets.js'
 export function lookFor(key,engine){
   const petite=bodyPreset(key)?.fit==='petite'
   const [skin,top,shorts,hairColor]=petite?['#e7bbaa','#262527','#232327','#201c1b']:['#c89173','#656477','#393749','#4f392c']
@@ -15,7 +15,7 @@ export function lookFor(key,engine){
 }
 export function project(key,engine='epic'){
   // 'neutral' is the unmodified solver state for resets and imported meshes.
-  if(key!=='neutral'&&!presetsFor(engine).includes(key))key=defaultPresetFor(engine)??'neutral'
+  if(key!=='neutral'&&!allPresetsFor(engine).includes(key))key=defaultPresetFor(engine)??'neutral'
   return {
     version:3,engine,preset:key,name:names[key]?names[key]+' 01':'Untitled',targets:{},prior:null,detail:{},
     layers:[],parametric:false,bodyDelta:1,pose:'relaxed',amount:100,correctives:true,angles:{},translations:{},poseOffsets:null,reference:true,

@@ -23,6 +23,7 @@ import {faceSelect} from './face-select.js'
 import {setFaceIdentity} from './face-recipe.js'
 import {bodyPreset} from './studio-presets.js'
 import {activePipeline} from '../studio/preview-pipelines.js'
+import {douyinProfileControls,douyinProfilePresets,normalizeDouyinProfile,applyDouyinProfile,setDouyinProfileControl} from '../head/douyin-profile.js'
 const dimensions=['Horizontal','Vertical','Depth']
 const axes=['Pitch','Yaw','Roll']
 // Older studio documents can still contain values outside the UI.
@@ -151,6 +152,16 @@ export function headPanel(ctx){
       component(ctx,{id:region,label:'Regional strength',min:0,max:1,step:.01,default:1},s=>s.head.hfRegions),
       info('Variant 0 turns relief off. Choose a numbered variant to layer fine surface detail onto the face.')
     ],false))
+    if(ctx.s.head.preset==='douyin'||ctx.s.head.douyinProfile){
+      const cards=douyinProfilePresets.map(p=>button(p.label+' · '+p.zh,()=>ctx.edit(s=>{
+        s.head=applyDouyinProfile(s.head,p)
+      },'commit',{panel:true}),'','chip'))
+      const profileRows=douyinProfileControls.map(control=>slider(ctx,control,
+        ()=>normalizeDouyinProfile(ctx.s.head.douyinProfile||'pure-youth').controls[control.id],
+        (value,phase)=>ctx.edit(s=>setDouyinProfileControl(s.head,control.id,value),phase,{panel:false}),
+        {saved:s=>normalizeDouyinProfile(s.head.douyinProfile||'pure-youth').controls[control.id]}))
+      panel.append(section(ctx,'Douyin Beauty · 网红幼态脸',[div('chip-grid',...cards),...profileRows],true))
+    }
     panel.append(...grouped(head.controls.filter(c=>c.group!=='Eyes'),shapeRow))
     return panel
   }

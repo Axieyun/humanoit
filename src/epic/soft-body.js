@@ -29,7 +29,7 @@ export function makeCage({apex,normal,tangent,width,height,depth,points,sign,...
   }
   const bindings=bindingCache?.get(points)??bindPatch(points,rest,root,tangent,normal,width,height,depth)
   bindingCache?.set(points,bindings)
-  return {rest,root,normal,sign,bindings,depth,height,...material}
+  return {rest,root,normal,sign,bindings,depth,height,medialGap:.002,pairRadius:.035,...material}
 }
 
 function bindPatch(points,rest,root,tangent,normal,width,height,depth){
@@ -92,7 +92,8 @@ function solver(c){
       const p=nodes[i]
       // Unilateral contact with the base, midline and lower attachment.
       const wall=direction.subVectors(p.pos,origin).dot(normal)
-      if(wall<.002)p.pos.addScaledVector(normal,.002-wall)
+      const medialGap=c.medialGap??.002
+      if(wall<medialGap)p.pos.addScaledVector(normal,medialGap-wall)
       const gap=direction.subVectors(p.pos,mid).dot(lateral)
       if(gap<.002)p.pos.addScaledVector(lateral,.002-gap)
       const y=direction.subVectors(p.pos,origin).dot(up)
@@ -125,7 +126,8 @@ function pair(cages){
   const sims=cages.map(solver),contacts=[],axis=vec()
   for(const a of sims[0].nodes.slice(L))for(const b of sims[1].nodes.slice(L)){
     const distance=a.rest.distanceTo(b.rest)
-    if(distance<.095)contacts.push({a,b,r:Math.min(.035,distance*.98)})
+    const requested=Math.max(.012,Math.min(.035,cages[0]?.pairRadius??.035))
+    if(distance<.095)contacts.push({a,b,r:Math.min(requested,distance*.98)})
   }
   function step(dt,q,t,settle=false){
     for(const s of sims)s.step(dt,q,t,settle)

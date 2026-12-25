@@ -15,6 +15,7 @@ import {createSculptor} from './sculpt.js'
 import {createShape} from './shape.js'
 import {createPoser,loadPoseSkin,createBindCleanup} from '../posing/index.js'
 import {normals} from '../math/mesh.js'
+import {applyContactMorphs} from './contact-morphs.js'
 
 import {asianPreset} from '../survey/asian.js'
 import {designInputs} from './design.js'
@@ -22,8 +23,10 @@ export const presets=Object.freeze(designInputs({asian:asianPreset}))
 export {referenceAngles} from './stance.js'
 import {stanceSolver} from './stance.js'
 import {templates} from '../posing/templates.js'
+import douyinPoses from '../posing/douyin-poses.js'
 export const poses={study:'Studio',relaxed:'Relaxed',a:'A-pose',t:'T-pose',contrapposto:'Contrapposto',stride:'Stride',squat:'Squat',reach:'Reach',
-  ...Object.fromEntries(Object.entries(templates).map(([id,v])=>[id,v.label]))}
+  ...Object.fromEntries(Object.entries(templates).map(([id,v])=>[id,v.label])),
+  ...Object.fromEntries(Object.entries(douyinPoses).map(([id,v])=>[id,v.label]))}
 export const groups=bodyGroups
 export async function loadEpic(options={}){
   const [data,poseSkin]=await Promise.all([
@@ -68,8 +71,8 @@ export async function loadEpic(options={}){
     // but rebuild the sculpt and pose without the temporary equilibrium.
     const preview=options.measurementPreview
     const neckFit=options.head?.neckFit
-    const {proportions,proportionVersion=1,localContours,...sculpt}=options.detail??{}
-    const shapeKey=JSON.stringify([identity,sculpt,options.clean,!!preview,neckFit])
+    const {proportions,proportionVersion=1,localContours,contactMorphs,...sculpt}=options.detail??{}
+    const shapeKey=JSON.stringify([identity,sculpt,contactMorphs,options.clean,!!preview,neckFit])
     if(anatomyKey!==shapeKey){
       const {breasts,glutes,...detail}=sculpt
       // A measurement changes the native shape under a fixed sculpt. Keep
@@ -102,6 +105,7 @@ export async function loadEpic(options={}){
           joints.set(solved.subarray(id*3,id*3+3),id*3)
       }
       anatomy=shapeTorso(data,anatomy,breasts,glutes,native,preview)
+      anatomy=applyContactMorphs(anatomy,contactMorphs,{pose:poseId,stature:anatomy.stature,seated:poseId==='sitting'})
       anatomyKey=shapeKey
     }
     // Match the effective controls read by the rest sculpt, including local

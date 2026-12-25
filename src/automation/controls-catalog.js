@@ -20,6 +20,7 @@ import {eyeFields,eyeLook,paintEye} from '../portrait/eye-settings.js'
 import {skinGroups} from '../skin/parameters.js'
 import {isRigged} from '../rig/modes.js'
 import {CommandError} from './errors.js'
+import {douyinProfileControls,normalizeDouyinProfile,setDouyinProfileControl} from '../head/douyin-profile.js'
 
 const sides=['left','right']
 const surfaces=[
@@ -189,6 +190,12 @@ export function controlCatalog(ctx,changes=[]){
   }
   if(b.head){
     const h=s.head
+    if(h.preset==='douyin'||h.douyinProfile){
+      const profile=normalizeDouyinProfile(h.douyinProfile||'pure-youth')
+      for(const c of douyinProfileControls)add('douyin',c.group,c,profile.controls[c.id],v=>{
+        setDouyinProfileControl(h,c.id,v)
+      })
+    }
     fields('head','Head parameters',headFields,h)
     for(const c of neckFitControls)add('neckFit','Neck fit',c,h.neckFit?.[c.id]??0,v=>{
       if(v)(h.neckFit??={})[c.id]=v

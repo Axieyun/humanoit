@@ -102,6 +102,10 @@ async function exportStill(ctx,kind,download){
         s.rig.options?.multi?'Multi-weight GLB. Call enableFullSkin(gltf.scene) from three/influences.js after loading in Three.js.':'The portable GLB fits four influences per vertex.']:[]),
         'state/ contains the two Creator records. Import them independently to transfer the body or face.',
         'The preview image shows the studio camera at export time.',
+        ...(s.look.renderStyle==='douyin'?[
+          'Douyin Beauty export parity: makeup, regional roughness, softened pores, iris catchlights and cold milk-pink skin are baked into the face/body maps.',
+          'Blender uses Principled Base Color/Roughness/Normal with warm red-pink subsurface. UE5 uses a Subsurface Profile. Unity HDRP uses a Diffusion Profile. See materials.json for the IOR 1.336 eye extras.'
+        ]:[]),
         ...epicExportNotice
       ].join('\n'))
     const records=await writeRecords(ctx)

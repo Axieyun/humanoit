@@ -23,7 +23,11 @@ export async function motionRequest(req,res,next){
     return res.end()
   }
   try{
-    const handle=await open(pathFor(name),constants.O_RDONLY|constants.O_NOFOLLOW|constants.O_NONBLOCK)
+    const path=pathFor(name),info=lstatSync(path,{throwIfNoEntry:false})
+    // O_NOFOLLOW is unavailable on some Windows filesystems. Check the link
+    // type before opening so a symlink can never expose another local file.
+    if(!info?.isFile()||info.isSymbolicLink())throw Error('Motion link is not allowed')
+    const handle=await open(path,constants.O_RDONLY|constants.O_NOFOLLOW|constants.O_NONBLOCK)
     try{
       const stat=await handle.stat()
       if(stat.isFile()&&stat.size<=256e6){

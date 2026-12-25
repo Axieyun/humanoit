@@ -1,5 +1,6 @@
 import {starter} from '../content/starter.js'
 import {browMuscles} from './brow-muscles.js'
+import {applyDouyinProfile,normalizeDouyinProfile} from './douyin-profile.js'
 // A presentation rig can be applied from the Face library but is not an
 // independent Creator shape for precision editing or blending.
 export const faceCards=Object.fromEntries(starter.faces.map(({id,...card})=>[id,card]))
@@ -30,8 +31,13 @@ function presetShape(id){
 
 export function faceSettings(preset='neutral',previous={}){
   const {expression={},rawExpression={},lashes='default',teeth={},scale=1}=previous
-  return {values:{},symmetry:true,edits:{},strokes:{},pairedLayout:true,pins:[],transforms:{},blend:{},blendMode:'both',
+  const base={values:{},symmetry:true,edits:{},strokes:{},pairedLayout:true,pins:[],transforms:{},blend:{},blendMode:'both',
     hfVariant:0,hfStrength:1,hfRegions:{},expression,rawExpression,...(previous.tissue===true?{tissue:true}:{}),lashes,teeth,...(previous.smileStyle?{smileStyle:previous.smileStyle}:{}),...(preset==='douyin'?{douyinCG:100}:previous.douyinCG?{douyinCG:previous.douyinCG}:{}),globalDelta:1,detailScale:1,scale,added:[],removed:[],...presetShape(preset)}
+  if(preset!=='douyin')return base
+  // Carry a customized Douyin profile when switching between face documents,
+  // while retaining ordinary neutral files as a clean starting point.
+  const profile=normalizeDouyinProfile(previous.douyinProfile||faceCards.douyin?.douyinProfile||'pure-youth')
+  return applyDouyinProfile(base,profile,{replace:true})
 }
 
 // Each operation is either a regional transform (patch name) or a sculpt
@@ -121,6 +127,11 @@ export const allExpressionPresets={
   concern:{label:'Concern',values:{browInner:.65,browDown:.26,frown:.47}},
   blink:{label:'Blink',values:{blink:1}},
   teeth:{label:'Show teeth',values:{smile:.48,upperLip:.52,lowerLip:.57,jawOpen:.21}},
+  pureDesireSmile:{label:'Pure-desire sweet smile',values:{smile:.62,cheekRaise:.28,upperLip:.14,cornerLift:.16}},
+  winkSpark:{label:'Wink sparkle',values:{blinkL:.86,smile:.34,lookX:-.08,lookY:.04}},
+  pout:{label:'Soft pout',values:{purse:.34,lipContact:.22,smile:.04}},
+  browQueryDouyin:{label:'Light brow query',values:{browRaise:.22,browOuter:.12,lookY:.05}},
+  laugh76:{label:'76% crease-safe laugh',values:{smile:.76,squint:.28,jawOpen:.34,upperLip:.24,lowerLip:.16,cheekRaise:.18}},
 }
 export const expressionPresets=allExpressionPresets
 export const toothModes=[

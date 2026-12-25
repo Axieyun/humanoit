@@ -65,6 +65,36 @@ function checkCoordinates(points,count){
   for(let i=0;i<count;i++)if(!(Math.abs(points[i])<100))throw Error('Non-finite or extreme body coordinates.')
 }
 
+// Keep the filled lips inside the facial E-line used by the Douyin profile.
+// Inputs and outputs are metre-space vertices, while `anchor` is the canonical
+// face template in metres. The guard is deliberately local to the mouth and
+// upper chin so it cannot flatten the cheek or jaw silhouette.
+export function douyinElineGuard(vertices,anchor,amount=0){
+  if(!vertices||!anchor||vertices.length!==anchor.length||!amount)return vertices
+  const strength=Math.max(0,Math.min(1,Number(amount)*.01))
+  if(!strength)return vertices
+  const out=vertices.slice()
+  const line=(y)=>.132+Math.max(0,Math.min(1,(-y*1000-27.5)/67.5))*(-.024)
+  for(let i=0;i<out.length;i+=3){
+    const x=Math.abs(anchor[i])*1000
+    const y=anchor[i+1]*1000-1600
+    const z=anchor[i+2]*1000
+    if(x>30||y>-42||y<-103||z<92)continue
+    const mouth=Math.exp(-((x/22)**2+((y+64)/24)**2))
+    const chinFade=1-.72*Math.max(0,Math.min(1,(-y-78)/25))
+    const allowance=line(y)+.0048
+    const excess=out[i+2]-allowance
+    if(excess>0){
+      const correction=excess*strength*mouth*chinFade
+      out[i+2]-=correction
+      // A small Y tuck avoids a hard crease at the vermilion border while
+      // preserving the authored lip height and smile animation.
+      if(y>-78)out[i+1]+=correction*.08
+    }
+  }
+  return out
+}
+
 export function createCoupling(db,body){
   const {shared,root}=sharedJoints(db,body)
   const {skinIds,skinOffsets,skinWeights,mean,mask}=db

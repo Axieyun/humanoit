@@ -232,4 +232,25 @@ export function paintDouyinEye({
     // Keep glass iris relief silky-smooth to prevent gritty dark specular noise.
     data[i+3]=byte(lerp(data[i+3],128+34*threads*inner*outer,strength))
   }
+
+  // Bake the same twin-window catchlights used by cornea.js into the iris
+  // atlas. Exported GLB materials therefore retain the eye expression when
+  // the live WebGL reflection pass is unavailable in Blender or Unity.
+  const catchlight=sat((look.eyeCatchlight??86)*.01)*strength
+  for(let y=0,k=0;y<size;y++){
+    const v=(y+.5)*invPx-half-cy
+    for(let x=0;x<size;x++,k+=4){
+      const u=(x+.5)*invPx-half-cx
+      const a=Math.hypot((u+.29)/.172,(v-.17)/.118)
+      const b=Math.hypot((u-.32)/.064,(v+.23)/.058)
+      const c=Math.hypot((u+.08)/.058,(v-.28)/.044)
+      const glint=Math.min(1,catchlight*(
+        (1-smooth(.68,1.02,a))*1.18+(.48*(1-smooth(.48,1.02,b)))+
+        (.62*(1-smooth(.48,1.02,c)))*sparkle))
+      if(glint<=0)continue
+      data[k]=byte(lerp(data[k],255,glint))
+      data[k+1]=byte(lerp(data[k+1],252,glint))
+      data[k+2]=byte(lerp(data[k+2],250,glint))
+    }
+  }
 }

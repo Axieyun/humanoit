@@ -15,7 +15,7 @@ export function setPreview(ctx,{mode,renderStyle,animeFace,settings={},expected}
   const before=readPreview(ctx)
   if(expected&&(
     ['mode','renderStyle','animeFace','animeFaceAvailable','animeFaceActive'].some(k=>expected[k]!==before[k])||
-    fillPipelines.some(p=>p.fields.some(f=>expected.settings[p.id][f.id]!==before.settings[p.id][f.id]))
+    fillPipelines.some(p=>p.fields.some(f=>expected.settings?.[p.id]?.[f.id]!==undefined&&expected.settings[p.id][f.id]!==before.settings[p.id][f.id]))
   ))
     throw new CommandError('Preview changed. Read humanoit_get_preview again before editing.')
   const pipeline=fillPipelines.find(p=>p.id===renderStyle)

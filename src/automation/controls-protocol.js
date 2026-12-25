@@ -1,5 +1,5 @@
 import {z} from 'zod'
-import {animeFields,realisticFields} from '../studio/preview-fields.js'
+import {animeFields,douyinFields,realisticFields} from '../studio/preview-fields.js'
 
 // Keep the MCP limits and labels in sync with the viewport without bundling
 // the render passes into Companion.
@@ -7,12 +7,12 @@ const previewSettings=fields=>Object.fromEntries(fields.map(f=>[f.id,
   f.type==='boolean'?z.boolean().describe(f.label+' (default '+f.default+')'):
   z.number().min(f.min).max(f.max).describe(f.label+' ('+f.unit+', step '+f.step+', default '+f.default+')')
 ]))
-const realistic=previewSettings(realisticFields),anime=previewSettings(animeFields)
+const realistic=previewSettings(realisticFields),douyin=previewSettings(douyinFields),anime=previewSettings(animeFields)
 const renderStyle=z.enum(['realistic','douyin','anime'])
 const mode=z.enum(['studio','clay','wire','rig'])
 const preview=z.strictObject({
   mode,renderStyle,animeFace:z.boolean(),animeFaceAvailable:z.boolean(),animeFaceActive:z.boolean(),
-  settings:z.strictObject({realistic:z.strictObject(realistic),anime:z.strictObject(anime)})
+  settings:z.strictObject({realistic:z.strictObject(realistic),douyin:z.strictObject(douyin),anime:z.strictObject(anime)})
 })
 
 const id=z.string().min(1).max(128)
@@ -57,7 +57,7 @@ export const commands={
     inputSchema:z.strictObject({}),outputSchema:preview,readOnly:true
   },
   humanoit_set_preview:{
-    description:'Select Realistic or Anime in Full and patch only that fill’s settings in one undoable edit. Omit animeFace to preserve the rig choice. The illustrated head hides native face edits. Read humanoit://stylization. Requires control.',
+    description:'Select Realistic, Douyin CG or Anime in Full and patch only that fill’s settings in one undoable edit. Douyin CG exposes bounded youthful-face lighting, soft skin, eye shimmer and structural makeup controls. Omit animeFace to preserve the rig choice. The illustrated head hides native face edits. Read humanoit://stylization. Requires control.',
     inputSchema:z.strictObject({
       renderStyle,mode:mode.default('studio').describe('Full by default. Use the previous mode to restore a diagnostic view.'),
       animeFace:z.boolean().optional().describe('Switch the illustrated head on or off with Anime fill.'),

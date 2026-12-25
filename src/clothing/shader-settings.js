@@ -15,6 +15,15 @@ const presets={
   fineWoven:['Fine luminous weave','#167a7b',1,.66],
   brushedKnit:['Brushed knit','#947365',1,.91],
   washedTwill:['Washed twill','#466482',1,.79]
+  ,oilShine:['Oil-shine 5–15D','#352d3e',.66,.18]
+  ,otkColored:['Colored over-knee','#7b355b',.74,.48]
+  ,otkWhite:['White over-knee','#ebe9f0',.78,.62]
+  ,garterStocking:['Lace-top garter stocking','#25212c',.74,.34]
+  ,vineLaceTights:['Vine-lace tights','#17151d',.82,.42]
+  ,sheer35D:['Classic sheer 35D','#18151d',.76,.38]
+  ,chiffon:['Sheer chiffon','#e6d9df',.7,.46]
+  ,pinstripe:['Analytic pinstripe','#24232b',1,.58]
+  ,patent:['Patent PVC','#111117',1,.07]
 }
 // Optical properties only. A pattern can keep its existing mechanical
 // fabric, dye and maps while changing the structure of the exposed yarn.
@@ -103,6 +112,22 @@ function sections(id){
     tex('colorMap','Base color'),tex('normalMap','Surface normal'),
     tex('roughnessMap','Roughness'),tex('opacityMap','Opacity'),tex('occlusionMap','Ambient occlusion'))
   const result=[body,weave,strain]
+  if(id==='oilShine')result.push(group('Oil-shine hosiery',
+    num('oilGloss','Oil gloss',.76),num('oilIntensity','Oil intensity',.82,3),
+    num('minSheer','Minimum sheer',.24),num('maxEdgeOpacity','Edge opacity',.92),
+    color('edgeColor','Edge tint','#f4e8ff')))
+  if(['otkColored','otkWhite'].includes(id))result.push(group('Over-knee fit',
+    num('topHeight','Top height',.64,1,.001,.2),num('knitCoverage','Knee coverage',.82),
+    num('bandGrip','Top band grip',.68),num('bandWidth','Top band width',.025,.08,.001,.001,'m')))
+  if(id==='garterStocking')result.push(group('Garter system',
+    num('laceTopWidth','Lace top width',.035,.08,.001,.001,'m'),num('garterCount','Garter count',4,8,1),
+    num('garterElasticity','Elasticity',.58),num('garterGrip','Grip',.72)))
+  if(id==='vineLaceTights')result.push(group('Vine lace',
+    num('vineScale','Vine scale',18,80,.1,.1),num('vineContrast','Vine contrast',.82),num('vineTwist','Vine twist',.42,1)))
+  if(id==='sheer35D')result.push(group('35D sheer',num('denier','Denier',35,60,1),num('sheerDepth','Optical depth',.48)))
+  if(id==='chiffon')result.push(group('Chiffon transmission',num('opticalDepth','Optical depth',.68),num('layerCount','Layer count',1,4,1),num('dotScale','Micro-dot scale',48,240,1)))
+  if(id==='pinstripe')result.push(group('Pinstripe analytic',num('stripeFreq','Stripe frequency',120,1200,1),num('stripeWidth','Stripe width',.34),color('stripeColor','Stripe tint','#d8d4e5')))
+  if(id==='patent')result.push(group('Patent finish',num('clearcoat','Clearcoat',1),num('clearcoatRoughness','Clearcoat roughness',.04),num('patentF0','F0',.055)))
   if(textile)result.splice(2,0,group('Textile finish',
     num('dyeVariation',id==='washedTwill'?'Wash variation':'Dye variation',textile.variation),
     num('specularStrength','Fiber sheen',textile.sheen,2),
@@ -142,7 +167,7 @@ export function materialFields(shader,knitVersion){
   return shader==='hosiery'&&knitVersion===2?knitFields:fields.get(shader)
 }
 export function stockingFoldSlot(type,region,shader){
-  return type==='stocking'&&region!=='band'&&(shader==='hosiery'||shader==='silk')
+  return type==='stocking'&&region!=='band'&&['hosiery','silk','oilShine','otkColored','otkWhite','garterStocking','vineLaceTights','sheer35D'].includes(shader)
 }
 
 export function materialControls(shader,knitVersion){

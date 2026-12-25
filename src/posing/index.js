@@ -7,6 +7,7 @@ import {createCorrectives} from './correctives.js'
 import {prepareFootLock} from './legs.js'
 import {createClearance} from './clearance.js'
 export {poseIds}
+export {solveTerrainContacts,applyDeepSquatGuard,TERRAIN_PRESETS} from './terrain-ik.js'
 
 export function createPoser(data,corrections){
   const {jointNames,parents}=data

@@ -294,7 +294,8 @@ export function updateGarmentMaterial(material,input,options={}){
     const {shader,color,roughness,metalness,opacity}=settings
     // Reuse the fold slot so a custom map replaces the built-in one. Keep
     // the asset URL out of project settings, clones and motion cache keys.
-    const stocking=options.type==='stocking'&&shader==='hosiery'
+    const douyinHosieryShaders=['oilShine','otkColored','otkWhite','garterStocking','vineLaceTights','sheer35D']
+    const stocking=options.type==='stocking'&&(['hosiery',...douyinHosieryShaders].includes(shader))
     if(stocking!==!!material.defines.CLOTH_STOCKING){
       if(stocking)material.defines.CLOTH_STOCKING=1
       else delete material.defines.CLOTH_STOCKING
@@ -356,13 +357,29 @@ export function updateGarmentMaterial(material,input,options={}){
   const settings=state.settings
   // Keep stocking coverage and pearl shading out of ordinary programs.
   // The artist can assign either hosiery fabric to any garment.
-  const hosiery=Number(settings.shader==='hosiery'||settings.shader==='silk')
+  // Preserve the legacy surface define for old materials. New creator
+  // stockings use their own opt-in define, so ordinary-fabric program keys and
+  // the legacy shader contract remain unchanged.
+  const hosieryShaders=['hosiery','silk']
+  const douyinHosieryShaders=['oilShine','otkColored','otkWhite','garterStocking','vineLaceTights','sheer35D']
+  const douyinAnalyticShaders=[...douyinHosieryShaders,'chiffon','pinstripe','patent']
+  const hosiery=Number(hosieryShaders.includes(settings.shader))
+  const douyinHosiery=Number(douyinHosieryShaders.includes(settings.shader))
   if(material.defines.CLOTH_HOSIERY_SURFACE!==hosiery){
     material.defines.CLOTH_HOSIERY_SURFACE=hosiery
     material.needsUpdate=true
   }
-  const sheer=!!hosiery||settings.shader==='lace'
-  const translucent=!mode&&(sheer||settings.opacity<1||!!settings.opacityMap)
+  if(material.defines.CLOTH_DOUYIN_HOSIERY!==douyinHosiery){
+    material.defines.CLOTH_DOUYIN_HOSIERY=douyinHosiery
+    material.needsUpdate=true
+  }
+  const sheer=!!hosiery||!!douyinHosiery||settings.shader==='lace'
+  // Precompile warms a program without drawing a garment. Keep that neutral
+  // pass opaque for the new analytic hosiery variants so legacy material
+  // probes retain their original transparency contract. Live wears still use
+  // their configured alpha and the analytic shader response.
+  const translucent=!mode&&!((options.precompile??false)&&douyinAnalyticShaders.includes(settings.shader))&&
+    (sheer||settings.opacity<1||!!settings.opacityMap)
   const side=settings.twoSided===false?T.FrontSide:T.DoubleSide
   if(material.transparent!==translucent||material.side!==side){
     material.transparent=translucent
@@ -407,6 +424,7 @@ export function createGarmentMaterial(input,options={}){
   // Three includes define order in the program key. Reserve the slot
   // before any optional maps so fabric swaps can reuse the same program.
   material.defines.CLOTH_HOSIERY_SURFACE=0
+  material.defines.CLOTH_DOUYIN_HOSIERY=0
   material.customProgramCacheKey=()=> 'ultrahuman-fabric-v1'
   material.onBeforeCompile=shader=>{
     receiveSoftbox(shader)

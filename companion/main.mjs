@@ -12,6 +12,7 @@ import {packageRoutes} from '../services/package-catalog.mjs'
 import {companionPaths,humanoitPaths} from '../services/humanoit-home.mjs'
 import {packageHandler} from '../services/package-service.mjs'
 import {wizardService} from '../services/wizard.mjs'
+import {hunyuan3dService} from '../services/hunyuan3d.mjs'
 import {apiKeys} from '../services/api-keys.mjs'
 import {hairService} from '../services/hair-studio.mjs'
 import {lipService} from '../services/lips.mjs'
@@ -67,7 +68,7 @@ export function companionServer({origins:allowed=origins(),port=5868,grants,upda
   }}
   const background=[]
   server.backgroundBusy=()=>background.some(busy=>busy())
-  for(const service of [apiKeys,wizardService,hairService,lipService,voiceService,clothService])
+  for(const service of [apiKeys,wizardService,hunyuan3dService,hairService,lipService,voiceService,clothService])
     service.configureServer({middlewares,httpServer:server,trackBackgroundJob:busy=>background.push(busy)})
   const packages=packageHandler(companionPaths())
   function services(req,res){

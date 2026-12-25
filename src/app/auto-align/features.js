@@ -149,6 +149,10 @@ export function createView(ctx,pair,detection,portrait,scope){
       }
     }
     return {key,angle,marks,outline,rotation:item.rotation??0,spans:[],
+      // Preserve the detector output for optional metric priors.  The rows
+      // below are projected model correspondences and cannot recover the
+      // original MediaPipe depth/landmark indices needed by East Asian fitting.
+      points:detection.points,
       frame:item.camera?null:item.height*detection.ratio,pixels:detection.photo?.height,
       landmarks(m,camera){
         const point=(camera?projector(camera):project)(m)

@@ -38,7 +38,7 @@ import {verifiedQuality} from '../studio/quality.js'
 import {normalizeCloseLights} from '../studio/close-light.js'
 import {readViewpoint} from '../studio/view.js'
 import {validateGroom,retiredCut} from '../hair-studio/curves.js'
-import {project,names,faceSettings,lookFor,presetsFor} from './models.js'
+import {project,names,faceSettings,lookFor,allPresetsFor} from './models.js'
 import {donorsFor} from './studio-presets.js'
 import {poses as momentumPoses} from '../body/parameters.js'
 import {presets,poses} from '../epic/index.js'
@@ -126,7 +126,7 @@ export function normalizeProject(input,library){
   const engine=source.engine==='momentum'?'momentum':'epic'
   const key=source.preset||'neutral'
   const native=engine==='epic'&&okKey(key)?library?.get(key):null
-  if(!native&&key!=='neutral'&&!presetsFor(engine).includes(key))throw Error('This project references an unavailable preset')
+  if(!native&&key!=='neutral'&&!allPresetsFor(engine).includes(key))throw Error('This project references an unavailable preset')
   const base=native?nativeProject(native):project(key,engine)
   const s={...base}
   if(faceLibrary!=null){
@@ -304,7 +304,7 @@ export function normalizeProject(input,library){
   if(typeof s.name!=='string')s.name=base.name
   s.name=s.name.trim().slice(0,80)||base.name
   if(!Object.hasOwn(engine==='momentum'?momentumPoses:poses,s.pose))s.pose=base.pose
-  if(!['nocturne','sand','daylight','graphite','softbox'].includes(s.look.light))s.look.light='nocturne'
+  if(!['nocturne','sand','daylight','graphite','softbox','douyinButterfly','douyinRing','douyinFlash','douyinOvercast','douyinCafe','douyinRedFlash','darkFlashCCD','overcastConcrete','koreanCafe','softboxIndoor','crimsonHorror'].includes(s.look.light))s.look.light='nocturne'
   checkPipelines(s.look)
   for(const key of ['animeFace','drawingFit','calibrateDrawings','sideArmPose']){
     if(typeof s.look[key]!=='boolean')delete s.look[key]

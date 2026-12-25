@@ -164,6 +164,7 @@ export function launcher({closed=false,open}){
   const views={
     recent:['Recent Projects','Clock'],
     templates:['Explore Templates','Image'],
+    douyin:['Douyin Beauty','Sparkles'],
     browser:['Browser saves','Library'],
     folder:[importLabel,'FolderOpen']
   }
@@ -171,16 +172,17 @@ export function launcher({closed=false,open}){
   wizard.classList.add('pg-open-wizard')
   const recent=start('Recent Projects','Local files and browser saves','Clock',()=>refresh('recent'))
   const templates=start('Explore Templates','Start from a character template','Image',()=>refresh('templates'))
+  const douyin=start('Douyin Beauty','Five bounded creator body cards','Sparkles',()=>refresh('douyin'))
   const directory=start(importLabel,'Open copies from another folder','FolderOpen',()=>refresh('folder'))
   const library=button('Browser saves',()=>refresh('browser'),'Library','link')
-  const actions={recent,templates,browser:library,folder:directory}
+  const actions={recent,templates,douyin,browser:library,folder:directory}
   const aside=h('aside','pg-welcome-aside',
     div('pg-welcome-brand',attr(h('img'),{src:'./humanoit.png',alt:'',width:44,height:44}),
       span('pg-welcome-brand-text',span('pg-welcome-brand-name','Humanoit',versionLabel()),span('pg-welcome-brand-sub','Character editor'))),
     button('About Humanoit',showAbout,'Info','link about-link'),
     div('pg-welcome-start',span('pg-welcome-section-label','Start'),
       start('New Project','Start with a fresh character','FilePlus2',()=>run(create),true),
-      wizard,directory,templates,recent),
+      wizard,directory,templates,douyin,recent),
     div('pg-welcome-more',button('Import file',()=>run(importFile),'FileUp','link'),library),
     div('pg-welcome-foot',span('pg-welcome-foot-dot'),status))
   const folder=folderControls(dialog,error,()=>{

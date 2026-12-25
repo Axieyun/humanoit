@@ -564,7 +564,7 @@ const surface=/* glsl */`
   vec2 foldSlope=vec2(fold*.17,fold);
   float foldWeight=compression;
   if(g_wrinkleMapSet)foldSlope=texture2D(g_wrinkleMap,mapUV).xy*2.-1.;
-  if(g_tensionMode&&(g_kind==FAB_HOSIERY||g_kind==FAB_SILK)){
+  if(g_tensionMode&&(g_kind==FAB_HOSIERY||g_kind==FAB_SILK||g_kind==FAB_OILSHINE||g_kind==FAB_OTKCOLORED||g_kind==FAB_OTKWHITE||g_kind==FAB_GARTERSTOCKING||g_kind==FAB_VINELACETIGHTS||g_kind==FAB_SHEER35D)){
     float h=abs(vAnkleRest.y);
     float zone=smoothstep(-12.,22.,vAnkleRest.z)*smoothstep(58.,73.,h)*(1.-smoothstep(110.,128.,h));
     float ease=(1.-smoothstep(.002,.092,vWaleStrain))*(1.-smoothstep(.001,.014,liftM))
@@ -596,16 +596,50 @@ const surface=/* glsl */`
     slope.y+=.13*piping-.075*stitch;
   }
   if(g_kind==FAB_LACE)diffuseColor.a*=clothLace(clothUV);
+  if(g_kind==FAB_OILSHINE){
+    vec3 H=normalize(normal+clothView);
+    float tDotH=dot(normalize(yarnBasis[1]),H);
+    float cylSin=sqrt(max(0.,1.-tDotH*tDotH));
+    float oilStreak=pow(cylSin,mix(14.,56.,g_oilGloss))*pow(max(dot(normal,H),0.),18.);
+    float fresnelEdge=pow(max(0.,1.-clothFace),2.5);
+    float oilAlpha=mix(g_minSheer,g_maxEdgeOpacity,fresnelEdge);
+    diffuseColor.rgb=mix(diffuseColor.rgb*g_minSheer,
+      mix(diffuseColor.rgb,g_edgeColor,fresnelEdge)+vec3(.96,.97,1.)*oilStreak*g_oilIntensity,
+      oilAlpha);
+    roughnessFactor=mix(roughnessFactor,.12,saturate(g_oilGloss*.72));
+    clothSheen+=oilStreak*g_oilIntensity;
+  }
+  if(g_kind==FAB_PINSTRIPE){
+    float uStripe=clothUV.x*g_stripeFreq;
+    float du=max(fwidth(uStripe),1e-4);
+    float edge0=fract(uStripe-.5*du),edge1=fract(uStripe+.5*du);
+    float stripeCov=(du>=1.)?g_stripeWidth:(clamp(g_stripeWidth-edge0,0.,du)+max(0.,edge1-(1.-g_stripeWidth)))/du;
+    diffuseColor.rgb=mix(diffuseColor.rgb,g_stripeColor,stripeCov*.42);
+  }
+  if(g_kind==FAB_PATENT){
+    roughnessFactor=min(roughnessFactor,g_clearcoatRoughness);
+    clothSheen+=g_clearcoat;
+  }
+  if(g_kind==FAB_CHIFFON){
+    float thickness=max(.22,abs(dot(normal,clothView)));
+    float alpha=1.-exp(-g_opticalDepth*g_layerCount/thickness);
+    float dots=smoothstep(.35,.65,fract(sin(dot(floor(clothUV*g_dotScale),vec2(12.9898,78.233)))*43758.5453));
+    diffuseColor.a*=mix(alpha,alpha*.72,dots);
+  }
+  if(g_kind==FAB_VINELACETIGHTS){
+    float vine=abs(sin(clothUV.x*g_vineScale+g_vineTwist*sin(clothUV.y*6.2831)));
+    diffuseColor.a*=mix(1.,.38,smoothstep(.72,.98,vine)*g_vineContrast);
+  }
   if(g_kind==FAB_VELVET)diffuseColor.rgb*=.69+1.15*grazing*grazing;
   if(g_kind==FAB_DENIM)diffuseColor.rgb+=vec3(.041,.044,.047)*max(0.,microLoop);
-  #if CLOTH_HOSIERY_SURFACE
+  #if CLOTH_HOSIERY_SURFACE || CLOTH_DOUYIN_HOSIERY
   if(g_kind==FAB_SILK){
     vec2 detailUV=clothUV*g_detailTiling;
     if(g_detailNormalSet)slope+=(texture2D(g_detailNormal,detailUV).xy*2.-1.)*g_detailNormalPower;
     if(g_detailOcclusionSet)diffuseColor.rgb*=mix(1.,texture2D(g_detailOcclusion,detailUV).r,g_detailOcclusionPower);
     if(g_emissionMapSet)totalEmissiveRadiance+=texture2D(g_emissionMap,clothUV*g_emissionTiling).rgb*g_emissionColor*g_emissionPower;
   }
-  if(g_kind==FAB_HOSIERY||g_kind==FAB_SILK){
+  if(g_kind==FAB_HOSIERY||g_kind==FAB_SILK||g_kind==FAB_OILSHINE||g_kind==FAB_OTKCOLORED||g_kind==FAB_OTKWHITE||g_kind==FAB_GARTERSTOCKING||g_kind==FAB_VINELACETIGHTS||g_kind==FAB_SHEER35D){
     float clearAtStretch=1.;
     float coverage=1.;
     if(g_kind==FAB_HOSIERY){
@@ -706,7 +740,7 @@ const surface=/* glsl */`
     #endif
   }
   #endif
-  if(g_kind==FAB_SATIN||g_kind==FAB_VELVET||g_kind==FAB_HOSIERY||g_kind==FAB_SILK){
+  if(g_kind==FAB_SATIN||g_kind==FAB_VELVET||g_kind==FAB_HOSIERY||g_kind==FAB_SILK||g_kind==FAB_OILSHINE||g_kind==FAB_OTKCOLORED||g_kind==FAB_OTKWHITE||g_kind==FAB_GARTERSTOCKING||g_kind==FAB_VINELACETIGHTS||g_kind==FAB_SHEER35D){
     float noiseRim=1.;
     if(g_rimNoiseSet)noiseRim=texture2D(g_rimNoise,clothUV*g_rimNoiseTiling).r;
     clothRim=pow(grazing,g_rimPower)*noiseRim*g_rimTransmission;
@@ -727,7 +761,7 @@ const surface=/* glsl */`
       clothSheen*=1.+.26*roll;
       diffuseColor.rgb+=mix(.018,.096,gloss)*nap*clothSheen*g_primaryTint;
     }
-    if(g_kind==FAB_HOSIERY||g_kind==FAB_SILK){
+    if(g_kind==FAB_HOSIERY||g_kind==FAB_SILK||g_kind==FAB_OILSHINE||g_kind==FAB_OTKCOLORED||g_kind==FAB_OTKWHITE||g_kind==FAB_GARTERSTOCKING||g_kind==FAB_VINELACETIGHTS||g_kind==FAB_SHEER35D){
       #ifdef CLOTH_STOCKING
       clothSheen*=(1.25-.52*vFabricRegion.x)*(1.+1.5*smoothstep(.003,.036,liftM));
       clothRim*=1.-.21*vFabricRegion.x;
@@ -890,7 +924,7 @@ export function installFabric(shader,uniforms,fields,options){
       #elif defined(CLOTH_COUTURE)
         material.specularColor*=.29;
       #endif
-      if(g_kind==FAB_HOSIERY||g_kind==FAB_SILK)material.specularColor*=.73-.4*vFabricRegion.x;
+      if(g_kind==FAB_HOSIERY||g_kind==FAB_SILK||g_kind==FAB_OILSHINE||g_kind==FAB_OTKCOLORED||g_kind==FAB_OTKWHITE||g_kind==FAB_GARTERSTOCKING||g_kind==FAB_VINELACETIGHTS||g_kind==FAB_SHEER35D)material.specularColor*=.73-.4*vFabricRegion.x;
     `)
     .replace('#include <opaque_fragment>',overlays+`
       float clothAccess=(1.-saturate(vOcclusion))*textileAccess;

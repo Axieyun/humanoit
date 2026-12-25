@@ -25,8 +25,15 @@ function lighting(look,p){
 
 function douyinLighting(look,p){
   const beauty=p.beauty*.01
-  const settings=lighting(look,{...p,portrait:false,nailWindow:0,contactDetail:0,matteFloor:false,douyinBeauty:beauty})
+  const settings=lighting(look,{...p,portrait:false,douyinPortrait:true,nailWindow:0,contactDetail:0,matteFloor:false,douyinBeauty:beauty})
   if(beauty>0){
+    const tone=look.skin??'#e4b7a6',target=[0xf1,0xc8,0xd5]
+    const cold=Math.max(0,Math.min(1,(p.coldPink??74)*.01))
+    const rgb=/^#[0-9a-f]{6}$/i.test(tone)?[1,3,5].map(i=>parseInt(tone.slice(i,i+2),16)):[228,183,166]
+    settings.skin='#'+rgb.map((c,i)=>Math.round(c+(target[i]-c)*cold).toString(16).padStart(2,'0')).join('')
+    settings.skinWarmth=Math.min(Number.isFinite(look.skinWarmth)?look.skinWarmth:0,-18*beauty)
+    settings.skinOlive=Math.min(Number.isFinite(look.skinOlive)?look.skinOlive:0,-8*beauty)
+    settings.skinSaturation=Math.max(Number.isFinite(look.skinSaturation)?look.skinSaturation:100,104)
     settings.skinLines=0
     settings.skinCrevice=0
     settings.skinCavity=0

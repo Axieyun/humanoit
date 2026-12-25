@@ -105,6 +105,12 @@ export function eyes(data,parent){
   clay.name='Sculpt'
   const materials=group.children.map(obj=>obj.material)
   let prev
+  function setGaze(gaze){
+    for(let i=0;i<irises.length;i++){
+      const side=i?1:-1
+      irises[i].gaze?.(gaze?.[side<0?'right':'left'])
+    }
+  }
   return {
     update(m,options,head,pupil=0){
       const {mode,hairColor,browColor}=options
@@ -124,6 +130,6 @@ export function eyes(data,parent){
       lineMat.color.copy(hairColor).multiplyScalar(5.14/(1+21*y))
       for(const mat of [browMat,lineMat])for(const c of ['r','g','b'])mat.color[c]=min(1,max(.008,mat.color[c]))
     },
-    materials:[clay,...materials]
+    materials:[clay,...materials],setGaze
   }
 }

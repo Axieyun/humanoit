@@ -1,5 +1,5 @@
 import {dentalFrames,jawMatrix} from './dental-frame.js'
-import {createCoupling} from './coupling.js'
+import {createCoupling,douyinElineGuard} from './coupling.js'
 import {createWeld} from './weld.js'
 import {headFrame as frame} from './projection.js'
 import {shapeCrowns,styleSmile} from './dental-identity.js'
@@ -286,7 +286,8 @@ export async function loadHead(data,options={}){
           lowerLip:clamp(.897+exposure+.105*open,0,1),jawOpen:.052+.898*open+.092*open*(1-open)}})
       }else pose=filterDouyinExpression(db,styleSmile(db,raw,settings.smileStyle),settings.douyinCG)
       const posed=toAnchor(anchor,db,rig(fitted,posing,pose,undefined,undefined,settings.anatomy))
-      const p=inspectTeeth?posed:douyinCG(compress(posed,raw,settings.smileCompression),raw,settings.douyinCG,resting)
+      const corrected=inspectTeeth?posed:douyinCG(compress(posed,raw,settings.smileCompression),raw,settings.douyinCG,resting)
+      const p=settings.douyinCG?douyinElineGuard(corrected,anchor,settings.douyinCG):corrected
       if(simulate)volume.deform(rest,p.subarray(0,HEAD*3),expr)
       const part=(lo,hi)=>p.subarray(3*lo,hi===undefined?p.length:3*hi)
       const {jawOpen,...dentition}=settings.teeth??{}
@@ -342,7 +343,8 @@ export function poseFromFit(db,anchor,settings,{rest,base,lids,entry},rig=create
     const pose=closeLids(base,lids.open,raw,lids)
     const fitted=pose===base?rest:fitVariants(db,pose,settings,entry)
     const shaped=compress(toAnchor(anchor,db,rig(fitted,pose,filterDouyinExpression(db,styleSmile(db,raw,settings.smileStyle),settings.douyinCG),tmp,undefined,settings.anatomy),out),raw,settings.smileCompression)
-    return douyinCG?douyinCG(shaped,raw,settings.douyinCG,restAnchor):shaped
+    const corrected=douyinCG?douyinCG(shaped,raw,settings.douyinCG,restAnchor):shaped
+    return settings.douyinCG?douyinElineGuard(corrected,anchor,settings.douyinCG):corrected
   }
 }
 

@@ -11,7 +11,7 @@ import {petiteCard} from '../survey/petite-fit.js'
 import {hasRegions} from '../head/regions.js'
 // Resolve immutable identity assets separately from the editable project.
 // The body solver and pose engine reuse typed arrays on each frame.
-import {calculate,getEngine,project,presetsFor,faceSettings} from './models.js'
+import {calculate,getEngine,project,allPresetsFor,faceSettings} from './models.js'
 import {loadEpicPresets} from '../presets/epic.js'
 import {athleticKey,loadAthleticBody} from '../epic/definition.js'
 import {normalizeProject,getAsset,saveAsset,labelOf,nativeProject} from './storage.js'
@@ -42,6 +42,7 @@ export function stateFor(id,engine,library,prev){
     if(Object.keys(state.targets).length)state.solved=Array.from(entry.raw)
   }else if(body){
     if(body.fit==='petite')petiteCard(state,body)
+    if(body.detail)state.detail=structuredClone(body.detail)
     if(body.pose)state.pose=body.pose
     if(body.angles)state.angles=clone(body.angles)
     if(body.digits)Object.assign(state.digits,clone(body.digits))
@@ -200,7 +201,7 @@ export function bindRuntime(ctx){
     preview.render=library.previewBlend(base,file,frame,layers.layers.at(-1),s.layers.at(-1),s.bodyDelta??1)
     preview.plan=layers
   }
-  ctx.presetChoices=()=>presetsFor(ctx.s.engine).map(key=>[key,labelOf(key)])
+  ctx.presetChoices=()=>allPresetsFor(ctx.s.engine).map(key=>[key,labelOf(key)])
   ctx.blendChoices=()=>{
     const choices=donorsFor(ctx.s.engine).map(key=>[key,labelOf(key)])
     return ctx.runtime.athletic?[[athleticKey,'Athletic'],...choices]:choices

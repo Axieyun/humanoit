@@ -18,6 +18,8 @@ export const realisticFields=[
 
 export const douyinFields=[
   {...percent('beauty','Beauty glow',88),group:'Douyin CG'},
+  {...percent('coldPink','Cold milk-pink tone 冷白粉嫩',74),group:'Douyin CG'},
+  {...toggle('eyeLookAtCamera','Eye look-at-camera 锁镜眼神',false),group:'Douyin CG'},
   {...percent('aegyoSal','Aegyo-sal 卧蚕',84),group:'Douyin Makeup'},
   percent('glitter','Eye shimmer 眼头亮片',74),
   percent('noseSculpt','Nose sculpt 立体鼻光',86),

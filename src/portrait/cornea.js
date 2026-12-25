@@ -64,6 +64,7 @@ export function cornea(data,side,origin){
   const pigment=irisEditor(side)
   const material=new T.MeshStandardMaterial({map:pigment.map,roughness:.23})
   material.name='Cornea and iris'
+  material.userData.douyinOptics={version:1,ior:1.336,catchlightModel:'dual-window',waterline:true}
   const upper=lids[side<0?0:1][0],lower=rim[side<0?0:1]
   const key=side<0?'eyeRight':'eyeLeft'
   const keySlot=side===1?'EyeLeft':'EyeRight'
@@ -75,7 +76,7 @@ export function cornea(data,side,origin){
     creatorEye:{value:0},irisNormalField:{value:pigment.map},
     eyeRadius:{value:6},eyeWet:{value:1},eyeDepth:{value:1},eyePulse:{value:0},
     douyinEye:{value:0},douyinCatch:{value:.86},douyinGlow:{value:.76},
-    douyinGlowTint:{value:new T.Color('#ecc6be')}
+    douyinGlowTint:{value:new T.Color('#ecc6be')},eyeGaze:{value:new T.Vector2()}
   }
   uniforms.tintGlobe=uniforms['tint'+keySlot]
   uniforms.finishGlobe=uniforms['finish'+keySlot]
@@ -103,6 +104,9 @@ export function cornea(data,side,origin){
     uniforms.douyinCatch.value=sat((options.eyeCatchlight??86)*.01)
     uniforms.douyinGlow.value=sat((options.eyeCrescent??76)*.01)
     uniforms.douyinGlowTint.value.set(options.eyeGlowColor??'#ecc6be')
+    material.userData.douyinOptics.enabled=uniforms.douyinEye.value>0
+    material.userData.douyinOptics.catchlight=uniforms.douyinCatch.value
+    material.userData.douyinOptics.crescent=uniforms.douyinGlow.value
     const a=head?.anchor??data.anchor
     if(a===last)return
     last=a
@@ -123,7 +127,7 @@ export function cornea(data,side,origin){
       line[2*i+1]=sample(a,lower,x)-.07
     }
   }
-  return {material,update}
+  return {material,update,gaze:value=>uniforms.eyeGaze.value.set(value?.x??0,value?.y??0)}
 }
 
 const varying=`
@@ -144,11 +148,13 @@ uniform vec4 tintGlobe,finishGlobe,tintEyeShell,tintLacrimalFluid;
 uniform vec2 eyeCentre,eyeSpan,eyeLids[33];
 uniform float eyeRadius,eyeWet,eyeDepth,eyePulse,creatorEye,douyinEye,douyinCatch,douyinGlow;
 uniform vec3 douyinGlowTint;
+uniform vec2 eyeGaze;
 uniform sampler2D irisNormalField;
 float gaussian(float x){return exp(-x*x);}
 `
 const optics=`
 vec2 q=(vMapUv-.5)*${diameter}-eyeCentre;
+q-=eyeGaze*eyeRadius*.24;
 float r=length(q)/eyeRadius;
 float corneal=1.-smoothstep(.78,1.12,r);
 vec3 V=isOrthographic?vec3(0.,0.,1.):normalize(vViewPosition);

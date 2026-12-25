@@ -9,11 +9,11 @@ import {localMotion,motionRequest} from '../../services/motion-local.mjs'
 
 test('optional captures are limited to local development and exact same-origin requests',async t=>{
   const tmp=mkdtempSync(join(tmpdir(),'humanoit-motion-'))
-  const home=process.env.HOME
-  process.env.HOME=tmp
+  const previous=process.env.HUMANOIT_HOME
+  process.env.HUMANOIT_HOME=join(tmp,'Humanoit')
   t.after(()=>{
-    if(home===undefined)delete process.env.HOME
-    else process.env.HOME=home
+    if(previous===undefined)delete process.env.HUMANOIT_HOME
+    else process.env.HUMANOIT_HOME=previous
     rmSync(tmp,{recursive:true,force:true})
   })
   const demos=env=>JSON.parse(localMotion.config({},env).define.__HUMANOIT_MOTION_DEMOS__)

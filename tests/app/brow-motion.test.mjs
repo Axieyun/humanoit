@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {head,rest,data} from '../../scripts/precision/measure.mjs'
 import {fitBrowMotion} from '../../src/app/auto-align/fit-brow-motion.js'
 import {browMuscles} from '../../src/head/brow-muscles.js'
+import epicTables from '../../src/epic/tables.js'
 
 const ctx={body:{head,anchor:data.anchor}}
 const pose=h=>head.apply(rest,h).head.anchor.slice()
@@ -24,7 +25,9 @@ function localError(a,b,rest){
   return Math.sqrt(error/count)
 }
 
-test('sparse markers drive a reusable expression and reproduce held-out tissue motion',async()=>{
+const tissueAvailable=Boolean(epicTables['Addons/anatomy/atlas.json'])
+
+test('sparse markers drive a reusable expression and reproduce held-out tissue motion',{skip:!tissueAvailable},async()=>{
   for(const [preset,activation] of [
     ['neutral',{frontalLateralL:.85,frontalMedialL:.6}],
     ['kai',{corrugatorR:.78,depressorBrowR:.4,procerus:.32}],
@@ -72,7 +75,7 @@ function photo(anchor,scale=1,roll=0,retry=false){
   return {points,retry}
 }
 
-test('paired fronts remove rigid image changes, recover side and ignore color',async()=>{
+test('paired fronts remove rigid image changes, recover side and ignore color',{skip:!tissueAvailable},async()=>{
   const state=fixture('neutral'),a=pose({...state.head,tissue:true})
   const b=pose({...state.head,tissue:true,expression:{...state.head.expression,frontalMedialL:.88,frontalLateralL:.86}})
   const neutral=photo(a),target=photo(b,1.8,.15,true)

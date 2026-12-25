@@ -18,6 +18,7 @@ import {lockGroups} from './lock-groups.js'
 import {paintSelection} from './paint-selection.js'
 import {refineLocks} from './lock-refine-panel.js'
 import {resetEdits} from './reset-edits.js'
+import {douyinHairPresets,douyinHairColors,applyDouyinHairProfile} from '../portrait/douyin-hair.js'
 import {referenceTools} from './reference.js'
 import {blendTools} from './blend-panel.js'
 import {silhouetteTools} from './silhouette-panel.js'
@@ -361,6 +362,15 @@ export function hairPanel(ctx,colors){
   },abort.signal)
   if(ui.page==='Edit'){
     area.append(picker(ctx,'hairColor','Color',colors))
+    const douyinPreset=choose('Douyin 网红发型',douyinHairPresets.map(p=>[p.id,p.zh+' · '+p.label]),look.douyinHair?.preset??'curtain-wisp',id=>{
+      ctx.edit(st=>{
+        const next=applyDouyinHairProfile(st.look,id)
+        st.look.douyinHair=next.douyinHair
+        if(next.groom)st.look.groom=next.groom
+      },'commit',{panel:true})
+    },'hair-modes')
+    const douyinColor=picker(ctx,'hairColor','Douyin 发色',douyinHairColors.map(c=>c.value))
+    area.append(section(ctx,'Douyin Beauty Hair',[douyinPreset,douyinColor,info('颅顶、八字/空气刘海修饰和 3D 胎毛参数会写入当前 groom。')],true))
     if(s.strandOnly)area.append(trimControls())
     if(s.cut==='custom'&&!s.strandOnly)area.append(button('Refit original wig',()=>{
       const refit=structuredClone(s)

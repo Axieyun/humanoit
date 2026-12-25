@@ -1,10 +1,17 @@
 import asian from '../survey/asian.identity.json' with {type:'json'}
-import {builtInBodies} from '../content/body-presets.js'
+import {builtInBodies,douyinBodyPresets} from '../content/body-presets.js'
 
 // Fitted cards keep a stable project ID but share their base solver inputs.
 // Never duplicate or reinterpret the raw coefficients as a new identity.
 export function designInputs(inputs){
-  return Object.fromEntries(builtInBodies.map(({id,base=id})=>[id,inputs[base]]))
+  const douyin=new Set(douyinBodyPresets)
+  const result=Object.fromEntries(builtInBodies.filter(card=>!douyin.has(card)).map(({id,base=id})=>[id,inputs[base]??inputs.asian]))
+  // Derived Douyin cards reuse the Epic Asian design coefficients. Keep these
+  // aliases non-enumerable so legacy picker and cache signatures remain stable
+  // while the solver can still resolve a derived card by its own ID.
+  for(const {id,base='asian'} of douyinBodyPresets)
+    Object.defineProperty(result,id,{value:result[base]??result.asian,enumerable:false,configurable:false,writable:false})
+  return result
 }
 
 // A studio design may carry named symmetric channels in addition

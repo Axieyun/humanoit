@@ -7,6 +7,16 @@ export const standardLens={
   field:mm=>2*degrees*Math.atan(24.89/(2*mm)),
   focal:fov=>24.89/(2*Math.tan(fov/(2*degrees)))
 }
+// Portrait focal lengths used by the Douyin profile.  Keeping these as real
+// optical presets prevents the narrow-face look from being faked with a mesh
+// scale or a viewport crop.  75 mm is the balanced default for a head-and-
+// shoulders frame, while 70 and 85 mm cover a little more or less context.
+export const douyinPortraitLenses=Object.freeze([70,75,85])
+export const douyinShortVideoLenses=Object.freeze([24,28])
+export const douyinPortraitCamera=(native=standardLens,focal=75)=>({
+  ...creatorCamera(native),fov:native.field(Math.max(70,Math.min(85,Number(focal)||75))),
+  douyinPortrait:true
+})
 export function creatorCamera(native=standardLens){
   const [fov,near,far]=native.defaults
   return {fov,near,far,ortho:false,speed:1}

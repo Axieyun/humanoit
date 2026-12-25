@@ -1,12 +1,21 @@
 import {cell} from '../contact.js'
-import {headwearGLSL} from '../headwear.js'
+import {headwearGLSL as baseHeadwearGLSL} from '../headwear.js'
+import {douyinHeadwearGLSL} from '../douyin-headwear.js'
 import {scalpProjectionGLSL} from '../scalp-field.js'
 import {N} from '../curves.js'
 import {rootPigmentGLSL} from '../root-pigment.js'
 import {blockSize,blocksPerFiber} from './view-bins.js'
-import {hairGLSL} from './optics.js'
+import {hairGLSL as baseHairGLSL} from './optics.js'
+import {patchHairOpticsGLSL} from './douyin-optics.js'
 import {supportGLSL,spanGLSL} from './support.js'
 import {bendGLSL} from './contact-bends.js'
+
+// Keep the original Chiang-compatible shader as the neutral path and apply
+// the calibrated pale-hair multi-scattering extension once at module load.
+// `patchHairOpticsGLSL` is idempotent, so downstream preview and export paths
+// can safely reuse the same source without stacking defines.
+const hairGLSL=patchHairOpticsGLSL(baseHairGLSL)
+const headwearGLSL=`${baseHeadwearGLSL}\n${douyinHeadwearGLSL}`
 
 // local xyz = offset along the width, depth and length of the cross section.
 // Share the exact same deformation for core, fringe, shadows and fine hairs.
@@ -70,7 +79,9 @@ vec3 deformed(vec4 point, int lock, out mat3 basis){
   basis=mat3(cross(b.xyz,t.xyz),b.xyz,t.xyz);
   vec3 p=vec3(n.w,b.w,t.w)+n.xyz*point.x+b.xyz*point.y+t.xyz*point.z;
   #endif
-  return clearSurface(p,point.w);
+  // The Douyin analytical headwear path is a zero-cost no-op while its mode
+  // uniform is zero, preserving the legacy hair shader bit-for-bit by default.
+  return clearSurface(applyDouyinHeadwearUniforms(p,p),point.w);
 }
 `
 

@@ -6,10 +6,36 @@ const channelMaps=new WeakMap()
 function rawMap(db){
   let map=channelMaps.get(db)
   if(!map){
-    map=Object.fromEntries(db.raw.map((id,i)=>[id,i]))
+    map=Object.fromEntries((db?.raw||[]).map((id,i)=>[id,i]))
     channelMaps.set(db,map)
   }
   return map
+}
+
+// Building Sets for all 24k head vertices is one of the most expensive parts
+// of the corrective.  The topology is immutable for a loaded head, so share a
+// compact CSR adjacency across expression previews and repeated captures.
+const adjacencyCache=new WeakMap()
+function adjacency(triangles){
+  if(!triangles||typeof triangles!=='object')return {offsets:null,neighbors:null}
+  let cached=adjacencyCache.get(triangles)
+  if(cached)return cached
+  const edgeSet=Array.from({length:HEAD},()=>new Set())
+  for(let f=0;f+2<triangles.length;f+=3){
+    const a=triangles[f],b=triangles[f+1],c=triangles[f+2]
+    if(a>=HEAD||b>=HEAD||c>=HEAD||a<0||b<0||c<0)continue
+    edgeSet[a].add(b);edgeSet[a].add(c)
+    edgeSet[b].add(a);edgeSet[b].add(c)
+    edgeSet[c].add(a);edgeSet[c].add(b)
+  }
+  const offsets=new Uint32Array(HEAD+1)
+  let total=0
+  for(let i=0;i<HEAD;i++){offsets[i]=total;total+=edgeSet[i].size}
+  offsets[HEAD]=total
+  const neighbors=new Uint32Array(total)
+  for(let i=0,k=0;i<HEAD;i++)for(const n of edgeSet[i])neighbors[k++]=n
+  cached={offsets,neighbors};adjacencyCache.set(triangles,cached)
+  return cached
 }
 
 // Suppress adult photogrammetry crease drivers (deep cheek dimples, nose wrinkles,
@@ -50,26 +76,7 @@ export function filterDouyinExpression(db,raw,amount){
 // nasolabial folds (法令纹) and marionette lines (木偶纹) in EVERY expression.
 export function douyinCGCorrective(db,anchor,triangles){
   const frameSet=new Set(frameVertices)
-  const deg=new Uint16Array(HEAD)
-  const edgeSet=Array.from({length:HEAD},()=>new Set())
-  if(triangles){
-    for(let f=0;f<triangles.length;f+=3){
-      const a=triangles[f],b=triangles[f+1],c=triangles[f+2]
-      if(a>=HEAD||b>=HEAD||c>=HEAD)continue
-      edgeSet[a].add(b);edgeSet[a].add(c)
-      edgeSet[b].add(a);edgeSet[b].add(c)
-      edgeSet[c].add(a);edgeSet[c].add(b)
-    }
-  }
-  let total=0
-  for(let i=0;i<HEAD;i++){deg[i]=edgeSet[i].size;total+=deg[i]}
-  const offsets=new Uint32Array(HEAD+1)
-  const neighbors=new Uint32Array(total)
-  for(let i=0,k=0;i<HEAD;i++){
-    offsets[i]=k
-    for(const n of edgeSet[i])neighbors[k++]=n
-  }
-  offsets[HEAD]=total
+  const {offsets,neighbors}=adjacency(triangles)
 
   const bell=x=>Math.exp(-x*x)
   const restMask=new Float32Array(HEAD)

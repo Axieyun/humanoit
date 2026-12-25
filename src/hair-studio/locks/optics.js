@@ -161,7 +161,9 @@ vec3 hairLighting(vec3 tint,vec3 tangentVS,vec3 normalVS,vec3 viewVS,vec3 lightV
   // more of this secondary light, while dark dyes retain deep shadows.
   float local=.16+.25*visibility+.11*outer;
   float incident=cosL*light*1.18*facing;
-  vec3 bounce=color*sqrt(dye)*(.065+.18*(1.-visibility))*(.68+.32*cosL);
+  float occ=1.-visibility;
+  vec3 multiTint=pow(max(dye,vec3(.01)),vec3(.72));
+  vec3 bounce=color*multiTint*((.065+.18*occ)+pale*(.14*occ+.11*occ*occ))*(.68+.32*cosL);
   vec3 body=color*(local+incident)+bounce;
   float h=.5*(v+l);
   float width=.245-.095*gloss+.16*(1.-coherence);

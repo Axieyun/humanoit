@@ -1,6 +1,7 @@
 // Solve the two load-bearing chains against a common horizontal plane. The
 // fitted model determines segment lengths, foot clearance and pelvic height.
 import {Vector3,Quaternion,Matrix4,Euler} from 'three'
+import {solveHeelFootPose} from './heel-stance.js'
 
 const rad=Math.PI/180
 const axisY=new Vector3(0,1,0),axisX=new Vector3(1,0,0)
@@ -24,6 +25,7 @@ export function prepareLegs(data){
     const seated=id==='sitting',captured=id==='footsie'
     if(!seated&&!captured&&id!=='contrapposto'&&id!=='stride'&&id!=='squat')return
     const j=rest.joints,r=rest.rotations
+    const heel=feet?.heelHeightMm?solveHeelFootPose(feet.heelHeightMm,feet.footBridgeMm):null
     const rotation=i=>new Quaternion().setFromEuler(euler.fromArray([d[9*i+3],d[9*i+4],d[9*i+5],'ZYX']))
     const pelvis=at(j,joint.pelvis)
     const pelvic=bind(r,joint.pelvis).multiply(rotation(joint.pelvis)).multiply(bind(r,joint.pelvis).conjugate())
@@ -40,14 +42,15 @@ export function prepareLegs(data){
       const hip=a.clone().sub(pelvis).applyQuaternion(pelvic).add(pelvis)
       const l=a.distanceTo(b),m=b.distanceTo(c),length=l+m
       // Signed foot placement in leg lengths, pitch and additional toe-out.
-      const target=feet?.[s>0?'left':'right']
+      const target=Array.isArray(feet?.[s>0?'left':'right'])?feet[s>0?'left':'right']:null
       const scale=length/.835
-      const [side,ahead,angle,out,knee]=seated
+      const [side,ahead,baseAngle,out,knee]=seated
         ?[0,0,target?.[3]??(s>0?34:29),(target?.[2]??s*6)*s,0]
         :id==='contrapposto'
         ?s>0?[-.074,-.026,0,-5,5]:[.10,.156,0,10,7]
         :id==='squat'?[.142,.116,0,6,92]
         :s>0?[.018,.313,-4,-7,13]:[.027,-.376,26,-5,16]
+      const angle=baseAngle+(heel?heel.anklePitchRad/rad:0)
       // Seated targets are expressed in millimetres on the reference
       // figure. Slide the ankle back as the heel rises, sharing the bend
       // with the knee and keeping the ankle inside its useful range.
@@ -56,7 +59,8 @@ export function prepareLegs(data){
       const yaw=rot(axisY,s*out)
       const ankleMotion=captured?target.rotation:yaw.clone().multiply(rot(axisX,angle))
       if(seated)ankleMotion.multiply(rot(new Vector3(0,0,1),target?.[4]??0)).multiply(rot(axisY,-12*s))
-      const toeMotion=angle>0&&!seated?yaw:ankleMotion
+      const toeMotion=(angle>0&&!seated?yaw:ankleMotion).clone()
+      if(heel&&!seated)toeMotion.multiply(rot(axisX,heel.toeDorsiflexRad/rad))
       const hinge=toe.clone().sub(c).applyQuaternion(ankleMotion)
       const v=new Vector3()
       let low=Infinity
@@ -112,6 +116,7 @@ export function prepareLegs(data){
     const shift=captured?(left.shift+right.shift-Math.hypot(left.shift-right.shift,.002))/2:
       Math.min(left.shift,right.shift)
     if(seated||captured)d[1]=shift
+    if(heel&&!seated&&!captured)d[1]+=heel.pelvisLiftMm*.001
     left.solve(shift);right.solve(shift)
   }
 }

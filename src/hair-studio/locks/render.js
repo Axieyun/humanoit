@@ -3,6 +3,7 @@ import {keyVector} from '../../studio/rig-light.js'
 import {origin,size} from '../contact.js'
 import {scalpOrigin} from '../scalp-field.js'
 import {fitHeadwear} from '../headwear.js'
+import {fitDouyinHeadwear,toDouyinHeadwearUniforms} from '../douyin-headwear.js'
 import {N,defaultAccent} from '../curves.js'
 import {rootDefaults} from '../root-pigment.js'
 import {transportFrames} from './frames.js'
@@ -119,6 +120,19 @@ export function hybridHair(bake,fibers,scalp,contact,wispStart){
     power:1,density:1,opticalScale:1,viewportHeight:1,detailCount:detailLimit,detailStride:1,curveDetail:1,
     influence:details.selection?.influence,showLocks:false,
     tint:new T.Color(),accent:new T.Color(),sun:new T.Vector3(0,1,0),finish:new T.Vector4()}))uniforms[key]={value}
+  const douyinUniforms=toDouyinHeadwearUniforms(fitDouyinHeadwear('none'))
+  uniforms.uDouyinHeadwearMode={value:douyinUniforms.uDouyinHeadwearMode}
+  uniforms.uDouyinScalpOrigin={value:new T.Vector3(...douyinUniforms.uDouyinScalpOrigin)}
+  uniforms.uDouyinBandCenter={value:new T.Vector3(...douyinUniforms.uDouyinBandCenter)}
+  uniforms.uDouyinBandNormal={value:new T.Vector3(...douyinUniforms.uDouyinBandNormal)}
+  uniforms.uDouyinBandHalfWidth={value:douyinUniforms.uDouyinBandHalfWidth}
+  uniforms.uDouyinPressDepth={value:douyinUniforms.uDouyinPressDepth}
+  uniforms.uDouyinClipOrigin={value:new T.Vector3(...douyinUniforms.uDouyinClipOrigin)}
+  uniforms.uDouyinClipRadius={value:douyinUniforms.uDouyinClipRadius}
+  uniforms.uDouyinClipTightness={value:douyinUniforms.uDouyinClipTightness}
+  uniforms.uDouyinFanSpread={value:douyinUniforms.uDouyinFanSpread}
+  uniforms.uDouyinCapPlane={value:new T.Vector4(...douyinUniforms.uDouyinCapPlane)}
+  uniforms.uDouyinCapLift={value:douyinUniforms.uDouyinCapLift}
 
   function layer(name,geometry,vertexShader,fragmentShader,order,transparent){
     const material=new T.ShaderMaterial({name,uniforms,vertexShader,fragmentShader,
@@ -218,6 +232,19 @@ export function hybridHair(bake,fibers,scalp,contact,wispStart){
   }
   function update(look,dynamic=false){
     fitHeadwear(uniforms.hairCover.value,look.hairCover)
+    const headwear=toDouyinHeadwearUniforms(fitDouyinHeadwear(look.douyinHeadwear?.mode??'none',look.douyinHeadwear))
+    uniforms.uDouyinHeadwearMode.value=headwear.uDouyinHeadwearMode
+    uniforms.uDouyinScalpOrigin.value.fromArray(headwear.uDouyinScalpOrigin)
+    uniforms.uDouyinBandCenter.value.fromArray(headwear.uDouyinBandCenter)
+    uniforms.uDouyinBandNormal.value.fromArray(headwear.uDouyinBandNormal)
+    uniforms.uDouyinBandHalfWidth.value=headwear.uDouyinBandHalfWidth
+    uniforms.uDouyinPressDepth.value=headwear.uDouyinPressDepth
+    uniforms.uDouyinClipOrigin.value.fromArray(headwear.uDouyinClipOrigin)
+    uniforms.uDouyinClipRadius.value=headwear.uDouyinClipRadius
+    uniforms.uDouyinClipTightness.value=headwear.uDouyinClipTightness
+    uniforms.uDouyinFanSpread.value=headwear.uDouyinFanSpread
+    uniforms.uDouyinCapPlane.value.fromArray(headwear.uDouyinCapPlane)
+    uniforms.uDouyinCapLift.value=headwear.uDouyinCapLift
     playback=dynamic
     // Dynamic already includes moving garment contacts. Applying the
     // stationary torso field as well would pin hair to the initial pose.

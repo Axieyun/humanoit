@@ -13,6 +13,7 @@ import {studioLook} from './fabric.js'
 import {createWire} from './wire.js'
 import {fitGate,readOptics} from './optics.js'
 import {qualityPipeline} from './quality-pipeline.js'
+import {solveEyewearSocket,resolvePropSocket,solveLiquidSurface} from '../posing/prop-sockets.js'
 
 // OrbitControls can move the target without emitting change until it has
 // travelled 1 mm. At eye distance that's several pixels in an on-demand view.
@@ -103,6 +104,7 @@ export async function createStage(host,body,{panOnDrag=false}={}){
   const seat=studioSeat(body)
   scene.add(figure.group,wire.lines,seat.group)
   let state,appearance,ready=false,reference=null,sequence=0
+  let eyewearState='worn_eyes',eyewearOptions={}
   let pipeline,pipelineDraft
   function previewPipeline(draft){
     pipelineDraft=draft
@@ -337,12 +339,23 @@ export async function createStage(host,body,{panOnDrag=false}={}){
     wire.update(appearance.shade==='wire',pipeline.look.wireShading)
     render()
   }
+  function syncCameraGaze(){
+    const activeLook=pipeline?.look??appearance
+    const lockGaze=activeLook?.realisticShading?.eyeLookAtCamera===true
+    figure.portrait?.setCameraGaze(lockGaze?camera:null,state?.head)
+    if(reference)reference.figure.portrait?.setCameraGaze(lockGaze?camera:null,reference.model?.head)
+  }
   function update(m,look=studioLook,fit=false,contactOnly=false){
     // Update wearable geometry in the same frame as body edits and motion playback.
     for(const updateLayer of onUpdate)look=updateLayer(m,look)??look
     state=m;appearance=look
     pipeline=resolvePipeline(look,pipelineDraft)
     look=pipeline.look
+    // Accessory placement is solved in the same update boundary as the body
+    // and camera. Consumers can attach a mesh to the returned socket without
+    // introducing a second coordinate system or a one-frame lag.
+    const eyewear=solveEyewearSocket(look.eyewearState??eyewearState,{...eyewearOptions,...look.eyewearOptions})
+    figure.portrait?.setAccessorySocket?.(eyewear)
     seat.update(m)
     if(contactOnly&&ready&&!fit&&!reference){
       // The pose, camera, styling and ground contact stay fixed while
@@ -355,8 +368,9 @@ export async function createStage(host,body,{panOnDrag=false}={}){
     }
     quality.apply(look)
     figure.update(m,look)
+    syncCameraGaze()
     wire.update(look.shade==='wire',look.wireShading)
-    const mood=light.setMood(look.light,look)
+    const mood=light.setMood(look.light,{...look,camera})
     const diskScale=keyDiskScale(light.activeKey,look.keyDiameter)
     figure.surface.keyDisk.update(diskScale,light.activeKey)
     if(reference)reference.figure.surface.keyDisk.update(diskScale,light.activeKey)
@@ -388,7 +402,7 @@ export async function createStage(host,body,{panOnDrag=false}={}){
   const observer=new ResizeObserver(resize);observer.observe(host);resize()
   let dragging=false
   function requestOrbit(){
-    if(!orbitFrame)orbitFrame=requestAnimationFrame(()=>{orbitFrame=0;render()})
+    if(!orbitFrame)orbitFrame=requestAnimationFrame(()=>{orbitFrame=0;syncCameraGaze();render()})
   }
   orbit.addEventListener('change',()=>{
     if(orbit.state>=0)dragging=true
@@ -407,7 +421,11 @@ export async function createStage(host,body,{panOnDrag=false}={}){
     preview=draw
     if(cropGate)layoutGate()
   }
+  const setEyewearState=(next,options={})=>{
+    eyewearState=next;eyewearOptions={...options};figure.portrait?.setAccessorySocket?.(solveEyewearSocket(next,eyewearOptions));render()
+  }
   return {renderer,quality,setPreview,get camera(){return camera},setProjection,setLens,setOptics,padding,orbit,scene,frame,render,update,previewSurface,onRender,onUpdate,light,floor,figure,compare,clearComparison,
+    setEyewearState,getEyewearSocket:()=>solveEyewearSocket(eyewearState,eyewearOptions),resolvePropSocket,solveLiquidSurface,
     setCropDepth,get cropDepth(){return cropDepth},get cropGate(){return cropGate},
     get floors(){return reference?[floor.floor,reference.floor.floor]:[floor.floor]},
     get pipeline(){return pipeline},previewPipeline,

@@ -2,6 +2,7 @@ import * as T from 'three'
 import {Surface,map,PI,TAU,sin,cos,min,max,lerp,smooth,bell,random} from './surface.js'
 import {scalpRadius,chart,hairline} from './scalp.js'
 import {groom,chignon} from './groom.js'
+import {normalizeDouyinHair} from './douyin-hair.js'
 
 function silk(){
   const rand=random(7562813)
@@ -143,7 +144,7 @@ function colourModel(root,mat,edgeMat,clay,dye,field){
     const attr=obj.geometry.attributes.color
     const tones=new Float32Array(attr.count)
     for(let i=0;i<tones.length;i++)tones[i]=attr.getX(i)
-    layers.push({obj,edge,attr,tones,fade:fields.fade})
+    layers.push({obj,edge,layer,attr,tones,fade:fields.fade})
     root.add(obj)
   }
   function update({skin,hairColor,mode}){
@@ -173,7 +174,18 @@ function colourModel(root,mat,edgeMat,clay,dye,field){
     previousColor=hairColor.clone()
     previousSkin=skin.clone()
   }
-  return {add,update,root}
+  function finish(profile,mode='studio'){
+    const p=normalizeDouyinHair(profile)
+    // The fringe mesh is the fine second layer.  Keep it transparent enough to
+    // break the hard scalp silhouette without turning into a dark sticker.
+    const enabled=profile!=null
+    edgeMat.opacity=enabled?.18+.0068*p.vellusOpacity:1
+    edgeMat.alphaTest=enabled?.02+.0008*(100-p.vellusDensity):0
+    mat.roughness=enabled?.72-.0011*p.silk:.669
+    mat.sheen=enabled?.82+.006*p.silk:1
+    for(const item of layers)if(item.edge)item.obj.visible=mode==='studio'&&(!enabled||p.vellusDensity>1)
+  }
+  return {add,update,root,finish}
 }
 
 export const classicCut=name=>name==='bun'||name==='crop'
@@ -222,7 +234,9 @@ export function hair(data,parent){
       // glTF has one colour factor for sheen, without a separate multiplier.
       dye.copy(hairColor)
       mat.sheenColor.copy(hairColor).multiplyScalar(.12)
-      choices[hair]?.update(options)
+      const model=choices[hair]
+      model?.update(options)
+      model?.finish(options.douyinHair,options.mode)
     },
     dispose(){
       group.clear()

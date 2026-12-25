@@ -21,6 +21,8 @@ import {groups,curves,definition,locationName,newPoints} from './features.js'
 import {appearanceControls} from '../portrait/complexion.js'
 import {maxPoints} from '../head/precision.js'
 import {anatomyPanel,chooseRegion} from './anatomy-panel.js'
+import {douyinProfileControls,douyinProfilePresets,normalizeDouyinProfile,applyDouyinProfile,setDouyinProfileControl} from '../head/douyin-profile.js'
+import {douyinHairControls,douyinHairPresets,douyinHairColors,applyDouyinHairProfile,normalizeDouyinHair} from '../portrait/douyin-hair.js'
 
 const playback=eyePlayback(()=>stage.canvas,sample=>{
   if(!stage||frame&&sample)return
@@ -282,6 +284,21 @@ function inspector(){
     if(pose)panel.append(playback.control)
     const list=pose?head.expressions:head.controls
     if(!pose){
+      if(h.preset==='douyin'||h.douyinProfile){
+        const profile=normalizeDouyinProfile(h.douyinProfile||'pure-youth')
+        const chooseProfile=select('Douyin profile',douyinProfilePresets.map(p=>[p.id,p.label+' · '+p.zh]),profile.preset,id=>{
+          Object.assign(h,applyDouyinProfile(h,id,{replace:true}))
+          update()
+        })
+        panel.append(caption('Douyin youthful face'),chooseProfile,div('hint','These controls keep the V-line, cheek volume, eye openness, nose projection and lip fullness inside a side-view-safe range.'))
+        let lastProfileGroup=''
+        for(const c of douyinProfileControls){
+          if(lastProfileGroup!==c.group)panel.append(caption(lastProfileGroup=c.group))
+          panel.append(line(c.label+' · '+c.zh,()=>normalizeDouyinProfile(h.douyinProfile||'pure-youth').controls[c.id],v=>{
+            setDouyinProfileControl(h,c.id,v)
+          },c.min,c.max,c.step,'%', 'douyin.'+c.id))
+        }
+      }
       const blend=h.blend?.global
       const choices={...head.presets,...head.nativePresets}
       const source=Object.keys(choices).find(id=>id!==h.preset&&id!=='neutral')
@@ -317,6 +334,18 @@ function inspector(){
     for(const [k,options] of [['hair',['bun','crop','none']],['light',['daylight','nocturne','sand','graphite','softbox']],['lashes',[{id:'none',label:'None'},...head.lashes]]]){
       const target=k==='lashes'?doc.head:l
       panel.append(caption(k),select(k,options,target[k]??'default',v=>{target[k]=v;checkpoint();paint()}))
+    }
+    if(l.renderStyle==='douyin'||doc.head.preset==='douyin'||doc.head.douyinProfile){
+      panel.append(caption('Douyin hair · 抖音发型'),
+        select('hairProfile',douyinHairPresets.map(p=>[p.id,p.label+' · '+p.zh]),l.douyinHair?.preset??'curtain-wisp',id=>{
+          doc.look=applyDouyinHairProfile(l,id);checkpoint();paint()
+        }),
+        select('hairColorPreset',douyinHairColors.map(c=>[c.id,c.label]),douyinHairColors.find(c=>c.value.toLowerCase()===String(l.hairColor||'').toLowerCase())?.id??'cool-brown',id=>{
+          const color=douyinHairColors.find(c=>c.id===id);if(color)l.hairColor=color.value;checkpoint();paint()
+        }))
+      for(const c of douyinHairControls)panel.append(line(c.label+' · '+c.zh,()=>normalizeDouyinHair(l.douyinHair||'curtain-wisp')[c.id],v=>{
+        const next={...normalizeDouyinHair(l.douyinHair||'curtain-wisp'),[c.id]:v};doc.look=applyDouyinHairProfile(l,next);checkpoint();paint()
+      },c.min,c.max,c.step,'%'))
     }
     let last=''
     panel.append(caption('Preview lighting'),

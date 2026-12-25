@@ -1,6 +1,7 @@
 import {activePipeline,fillPipeline,previewMode,selectFillPipeline,pipelineValues,setPipelineValues} from '../studio/preview-pipelines.js'
 import {previewStyle,fillChoices,setPreviewStyle} from './preview-styles.js'
 import {currentQuality} from '../studio/quality.js'
+import {douyinMakeupPresets} from '../portrait/douyin-makeup.js'
 import {$,attr,button,div,h,icon,info,row,select,slider,span,titleRow,toggle} from './ui.js'
 
 export function changePreviewMode(ctx,value){
@@ -101,6 +102,8 @@ export function pipelineDialog(ctx,session){
     preview()
   }
   const reset=button('Reset',()=>loadSettings(pipelineValues(p)),'RotateCcw','link','Restore '+p.label+' defaults')
+  const makeupPresets=p.id==='douyin'?div('pipeline-presets',douyinMakeupPresets.map(item=>
+    button(item.name+' · '+item.zh,()=>loadSettings({...draft,...item.settings}),'Sparkles','link'))):null
   function apply(){
     const changed=p.fields.some(f=>draft[f.id]!==values[f.id])
     discard()
@@ -121,6 +124,6 @@ export function pipelineDialog(ctx,session){
     if(f.id==='diffusion'&&scatterOff)fields.push(info('Enable Subsurface scattering in the active quality profile to preview diffusion.'))
     fields.push(field(f))
   }
-  main.append(info(description),div('pipeline-fields',fields),
+  main.append(info(description),makeupPresets,div('pipeline-fields',fields),
     div('modal-bottom',reset,button('Cancel',close,'','secondary'),button('Apply',apply,'','primary')))
 }

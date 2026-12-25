@@ -11,6 +11,7 @@ import {hair} from './hair.js'
 import {articulation} from './articulation.js'
 import {attachments} from './attachment.js'
 import {browStyle} from './brows.js'
+import {dualEyeCameraGaze} from './look-at.js'
 
 /**
  * Portrait accessories fitted to Humanoit's welded neutral template.
@@ -90,5 +91,20 @@ export function createPortrait(data,closure){
     if(look.realisticShading)current.options.realisticShading=look.realisticShading
     eye.update(current.frame,current.options,current.head)
   }
-  return {group,face,hair:classic,creatorHair:groom.group,tint:socket.tint,update,moveEyes,previewEyes,dispose}
+  function lookAtCamera(camera,head=current?.head,limits){
+    const source=head?.eyeLeft??head?.layout?.eyeLeftBase??data.anchor
+    const other=head?.eyeRight??head?.layout?.eyeRightBase??data.anchor
+    const centroid=(values)=>{
+      let x=0,y=0,z=0,n=0
+      for(let i=0;i<values.length;i+=3){x+=values[i];y+=values[i+1];z+=values[i+2];n++}
+      return n?{x:x/n,y:y/n,z:z/n}:{x:0,y:1.6,z:.1}
+    }
+    return dualEyeCameraGaze(centroid(source),centroid(other),camera,limits)
+  }
+  function setCameraGaze(camera,head=current?.head,limits){
+    const gaze=lookAtCamera(camera??{x:0,y:0,z:1},head,limits)
+    eye.setGaze(camera?gaze:null)
+    return gaze
+  }
+  return {group,face,hair:classic,creatorHair:groom.group,tint:socket.tint,update,moveEyes,previewEyes,lookAtCamera,setCameraGaze,dispose}
 }

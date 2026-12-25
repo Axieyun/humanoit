@@ -2,6 +2,7 @@
 // The character meshes, solver tables and optional fabric maps are separate.
 import {builtInFeet} from './foot-presets.js'
 import {builtInHands} from './hand-presets.js'
+import {douyinHandPresets} from './douyin-hand-presets.js'
 import {nightPresets} from './night.js'
 import {builtInBodies} from './body-presets.js'
 export {petite} from './body-presets.js'
@@ -15,11 +16,11 @@ export const starter={
   id:'humanoit-starter',revision:6,title:'Humanoit Starter',publisher:'Humanoit',
   dependencies:['character'],
   bodies:builtInBodies,
-  hands:builtInHands,
+  hands:[...builtInHands,...douyinHandPresets],
   feet:[...builtInFeet,footsiePreset],
   faces:[
     {id:'neutral',label:'Neutral',recommendedFill:'realistic'},
-    {id:'douyin',label:'Douyin CG',base:'neutral',recommendedFill:'douyin'},
+    {id:'douyin',label:'Douyin Youthful',base:'neutral',recommendedFill:'douyin',douyinProfile:'pure-youth'},
     {id:'anime',label:'Anime',base:'neutral',animeFace:true,recommendedFill:'anime'}
   ],
   garments:[

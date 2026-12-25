@@ -2,6 +2,8 @@ import {faceControls} from './controls.js'
 import {register} from './geometry.js'
 import {cameraDefaults} from '../reference-data.js'
 import {solve} from './solve.js'
+import {fitEastAsianHierarchy} from './east-asian-prior.js'
+import {applyDouyinProfile} from '../../head/douyin-profile.js'
 
 // Similarity fit at a prescribed roll. The centroid follows the moving
 // head pivot. Scale and translation corrections are shared by all samples
@@ -62,6 +64,31 @@ export function portraitResidual(view,m,offset,tilt){
 }
 
 export async function fitFace(ctx,state,views,scope,progress){
+  // The East Asian prior is opt-in through the existing Douyin style/profile
+  // state.  Keeping the gate here preserves byte-for-byte legacy fitting when
+  // a project has no Douyin controls enabled.
+  const douyinActive=state.look?.renderStyle==='douyin'||
+    state.head?.preset==='douyin'||Boolean(state.head?.douyinProfile)||
+    Number(state.look?.realisticShading?.douyinBeauty)>0
+  if(douyinActive){
+    const front=views.find(view=>view.angle==='Front')
+    const side=views.find(view=>view.angle==='Side'||view.angle==='Left'||view.angle==='Right')
+    const focal=Number(front?.camera?.focal??front?.focalMm??35)
+    const prior=fitEastAsianHierarchy({
+      frontLandmarks:front?.points,
+      sideLandmarks:side?.points,
+      focalMm:Number.isFinite(focal)?focal:35
+    })
+    if(prior?.douyinProfile){
+      const head=applyDouyinProfile(state.head||{},prior.douyinProfile)
+      const anatomy=prior.anatomyDeltas||{}
+      head.values={...(head.values||{}),...(anatomy.values||{})}
+      head.anatomy={...(head.anatomy||{}),
+        left:{...(head.anatomy?.left||{}),...(anatomy.left||{})},
+        right:{...(head.anatomy?.right||{}),...(anatomy.right||{})}}
+      state={...state,head}
+    }
+  }
   const base=faceControls(ctx,state,ctx.fitIdentity(false,state),views,scope)
   const params=base.params.slice(),pitch=state.angles.head?.[2]??0
   const tilt=scope==='face'&&views.some(v=>v.angle!=='Front'&&v.outline)

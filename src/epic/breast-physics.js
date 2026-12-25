@@ -5,6 +5,7 @@ import {makeCage,settleCages,cageMotion} from './soft-body.js'
 function cage(surface,patch,settings,base,bindings){
   const {center,sign,side,points}=patch
   const controls=settings[side]||{},cfg=settings.physics
+  const cleavage=clamp((controls.cleavage||0)*.01,0,1)
   const apex=new Vector3().fromArray(surface,center)
   const foot=points.reduce((best,p)=>p.foldDistance<best.foldDistance?p:best)
   const depthAt=p=>.89*(p[center+2]-p[foot.i+2])+.45*sign*(p[center]-p[foot.i])
@@ -19,6 +20,7 @@ function cage(surface,patch,settings,base,bindings){
   // of their original load, leaving the newly added volume unsupported.
   const preload=clamp(.54-.35*growth/.025,.12,.72)
   return makeCage({apex,normal,tangent,width,height,depth,points,sign,preload,
+    medialGap:.002-.0015*cleavage,pairRadius:.035-.023*cleavage,
     mu:550*Math.pow(6,(cfg.firmness-50)/50),damping:4+.32*cfg.damping,
     support:cfg.support*.01,gravity:9.81*(1+.008*(controls.gravity||0))},bindings)
 }

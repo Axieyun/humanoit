@@ -163,6 +163,16 @@ export const digitPresets={
   pointed:{area:feet,label:'Point',values:{ankleFlex:-35,ballFlex:-6,toeCurl:14}},
   ballet:{area:feet,label:'Turn out',values:{ankleTurn:21,ankleFlex:-6,ballFlex:8}}
 }
+Object.assign(digitPresets,{
+  douyinHeart:{area:hands,label:'Douyin heart',values:{pinch:62,opposition:68,palmCup:42,fingerSpread:18}},
+  douyinPeace:{area:hands,label:'Douyin peace',values:{indexMcp:-8,indexPip:-4,middleMcp:-8,middlePip:-4,ringMcp:42,ringPip:54,pinkyMcp:40,pinkyPip:52,fingerSpread:40}},
+  douyinWave:{area:hands,label:'Douyin wave',values:{fingerSpread:42,wristDeviation:-12,wristFlex:12,grip:18}},
+  douyinChin:{area:hands,label:'Douyin chin touch',values:{palmCup:24,opposition:48,thumbBase:-9,indexMcp:24,indexPip:32}},
+  douyinPhone:{area:hands,label:'Douyin phone hold',values:{grip:46,palmCup:36,opposition:44,wristFlex:-8}},
+  douyinPoint:{area:hands,label:'Douyin point',values:{indexMcp:-18,indexPip:-12,indexDip:-5,grip:38,palmCup:26,fingerSpread:24}},
+  douyinSoft:{area:hands,label:'Douyin soft hand',values:{grip:16,palmCup:12,fingerSpread:26,opposition:26}},
+  douyinLegPoint:{area:feet,label:'Douyin pointed toe',values:{ankleFlex:-35,ballFlex:-8,toeLift:18,toeCurl:10}}
+})
 addNailControls({shape,angle,hands,fingers,feet,toes,labels,action,digitControls})
 digitControls.push(...responseControls)
 const keys=Object.fromEntries(digitControls.map(c=>[c.id,c]))

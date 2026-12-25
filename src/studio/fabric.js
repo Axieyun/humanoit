@@ -26,6 +26,7 @@ import {skinDefaults} from '../skin/parameters.js'
 import {librarySlot} from '../skin/library.js'
 import {skinGLSL,skinMaterial,opticsAttribute} from '../skin/material.js'
 import {diffusionGLSL,skinSetupGLSL,skinOutputGLSL,shadowScatterGLSL} from '../skin/diffusion.js'
+import {guomanShadingGLSL,guomanUniforms,updateGuomanUniforms} from './guoman-shader.js'
 export {appearanceControls} from '../portrait/complexion.js'
 
 const clayNeutral=new T.Color(0xb8b8b9)
@@ -60,7 +61,7 @@ export function garmentField(body,{animeNeck=false}={}) {
 
 // Shared between the live material and the UV baker. No translucent geometry
 // or alpha sorting is needed. Fabric transmission is evaluated against skin.
-export const fabricGLSL=dermisGLSL+skinGLSL+overrideGLSL+bodyDetailGLSL+makeupGLSL+slotSurfaceGLSL+`
+export const fabricGLSL=dermisGLSL+skinGLSL+overrideGLSL+bodyDetailGLSL+makeupGLSL+slotSurfaceGLSL+guomanShadingGLSL+`
 uniform vec3 skinColor,studioFabric;
 uniform vec2 nailTransmission;
 uniform bool meshTop,meshShorts,animePreview;
@@ -229,7 +230,8 @@ export async function createSurface(body,{studio=false}={}){
     studySkin:{value:new T.Vector2()},
     toeJoints:{value:Array.from({length:5},()=>new T.Vector2())},
     tailored:{value:false},seamTension:{value:1},baseTint:{value:new T.Color()},baseLayer:{value:true},momentum:{value:body.engine==='momentum'},
-    meshTop:{value:false},meshShorts:{value:false},knitOpacity:{value:0},knitHeight:{value:.563},detailLevel:{value:1},clayMode:{value:0}
+    meshTop:{value:false},meshShorts:{value:false},knitOpacity:{value:0},knitHeight:{value:.563},detailLevel:{value:1},clayMode:{value:0},
+    ...guomanUniforms(),uGuomanEnabled:{value:0},uGuomanBlend:{value:0}
   }
   const material=new T.MeshStandardMaterial({color:0xffffff,roughness:.54})
   // Digit cards also use the studio suit, but only a full viewport
@@ -353,6 +355,13 @@ export async function createSurface(body,{studio=false}={}){
       diffuseColor.rgb=surface.albedo;
       skinMacroNormal=normal;
       skinExposure=(1.-surface.cloth)*(1.-surface.stocking)*(1.-clayMode);
+      if(uGuomanEnabled>.5 && skinExposure>.5){
+        vec3 guomanV=normalize(vViewPosition);
+        vec3 guomanL=normalize(vec3(-.24,.72,.58));
+        float guomanNdl=dot(normal,guomanL);
+        vec3 guomanColor=applyGuomanShading(diffuseColor.rgb,normal,guomanV,guomanL,guomanNdl,nasal);
+        diffuseColor.rgb=mix(diffuseColor.rgb,guomanColor,clamp(uGuomanBlend,0.,1.));
+      }
       ${skinSetupGLSL}
       // A highly visible lower rim still diffuses light even where the
       // inner-wall mask saturates. Use the existing skin profile and thickness.
@@ -586,6 +595,10 @@ export async function createSurface(body,{studio=false}={}){
     if(uniforms.animePreview.value)updateAnimeUniforms(uniforms,look)
     uniforms.clayMode.value=look.shade==='studio'?0:1
     if(studio)updateClayShading(look)
+    const guoman=look.guomanStyle
+    uniforms.uGuomanEnabled.value=guoman?1:0
+    uniforms.uGuomanBlend.value=guoman?.blend===undefined?1:Math.max(0,Math.min(1,Number(guoman.blend)||0))
+    updateGuomanUniforms(uniforms,guoman||undefined)
     uniforms.detailLevel.value=look.details*.01
     if(tint){pigment.array.set(tint);pigment.needsUpdate=true}
   }

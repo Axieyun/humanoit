@@ -26,6 +26,7 @@ import {createSurface,studioLook} from './fabric.js'
 import {inheritSource} from './material-slots.js'
 import {eyeKeys} from '../portrait/eye-settings.js'
 import {lashDefaults} from '../portrait/head-properties.js'
+import {applyDouyinHairProfile} from '../portrait/douyin-hair.js'
 
 // The source switch gates the whole material pass, independently of
 // slot assignment. Keep clothes, pose, camera and authored values unchanged.
@@ -258,10 +259,11 @@ export async function createFigure(body) {
     const mode=look.shade==='rig'?'clay':look.shade
     const frame=body.engine==='epic'?-m.values[28]*.5:m.values.frame*.01
     const covered=look.showHair===false||dressed&&look.head&&look.head!=='none'
-    const options=portrait&&{...look,mode,frame,hair:covered?'none':look.hair,skin:new T.Color(look.skin),hairColor:new T.Color(look.hairColor)}
+    const renderLook=look.douyinHair?applyDouyinHairProfile(look,look.douyinHair):look
+    const options=portrait&&{...renderLook,mode,frame,hair:covered?'none':renderLook.hair,skin:new T.Color(renderLook.skin),hairColor:new T.Color(renderLook.hairColor)}
     const dirty=portrait?.update(m,options)
     if(portrait)portrait.face.visible=!custom
-    studio?.update(m,look,!covered&&mode!=='wire')
+    studio?.update(m,renderLook,!covered&&mode!=='wire')
     illustratedHair?.update(m,options)
     // The material switch can disable the source maps. Slot selection still needs both UV tiles.
     slotUVs=look.creatorMaterials?.enabled===true

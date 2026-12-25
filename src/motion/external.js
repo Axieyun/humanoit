@@ -1,6 +1,7 @@
 // Adapt local, self-contained skeletal clips to Humanoit's fitted joint frames.
 import {Matrix4,LoadingManager,AnimationMixer,LoopOnce,Quaternion,Vector3,Euler} from 'three'
 import {createPoser} from '../posing/index.js'
+import {retargetVmdToHumanoit,sampleVmdClip} from './vmd-import.js'
 const normalize=s=>s.replace(/^.*[:|]/,'').replace(/^mixamorig\d*_?/i,'').replace(/[^a-z0-9]/gi,'').toLowerCase()
 const names={pelvis:'Hips',spine_01:'Spine1',spine_03:'Spine2',spine_05:'Chest',neck_01:'Neck1',neck_02:'Neck2',head:'Head'}
 for(const [side,s] of [['Left','l'],['Right','r']]){
@@ -11,6 +12,52 @@ for(const [side,s] of [['Left','l'],['Right','r']]){
   }
 }
 export async function readMotion(buffer,file='Dance.glb'){
+  if(/\.vmd$/i.test(file)){
+    const vmd=retargetVmdToHumanoit(buffer)
+    const hasFace=Object.keys(vmd.morphTracks||{}).length>0
+    return {
+      id:file.replace(/\.[^.]+$/,''),body:true,face:hasFace,external:true,
+      length:vmd.duration,fps:vmd.fps,frames:vmd.frameCount,
+      sampler(options={}){
+        const names=options.rig?.head?.rawControls??[]
+        return time=>{
+          const sample=sampleVmdClip(vmd,time)
+          // Humanoit's face player and take cache use the fixed ARKit-sized
+          // 263-channel frame, even when a minimal test rig exposes fewer
+          // names.  Unknown channels remain zero.
+          const raw=new Float32Array(263)
+          for(const [name,value] of Object.entries(sample.rawMorphs||{})){
+            const index=names.indexOf(name)
+            if(index>=0)raw[index]=value
+          }
+          return {raw,vmd:sample}
+        }
+      },
+      bind(body){
+        const ids=Object.fromEntries(body.jointNames.map((name,index)=>[name,index]))
+        const e=new Euler(),q=new Quaternion()
+        return (time,d)=>{
+          const sample=sampleVmdClip(vmd,time)
+          for(const [bone,pose] of Object.entries(sample.bones||{})){
+            const index=ids[bone]
+            if(index==null)continue
+            const k=index*9
+            q.fromArray(pose.rotation).normalize()
+            e.setFromQuaternion(q,'ZYX')
+            d[k+3]=e.x;d[k+4]=e.y;d[k+5]=e.z
+            if(pose.position){
+              d[k]=pose.position[0];d[k+1]=pose.position[1];d[k+2]=pose.position[2]
+            }
+          }
+          const pelvis=ids.pelvis
+          if(pelvis!=null){
+            const k=pelvis*9
+            d[k]=sample.rootOffset[0];d[k+1]=sample.rootOffset[1];d[k+2]=sample.rootOffset[2]
+          }
+        }
+      }
+    }
+  }
   const manager=new LoadingManager()
   manager.setURLModifier(url=>{
     if(/^(blob:|data:)/.test(url))return url

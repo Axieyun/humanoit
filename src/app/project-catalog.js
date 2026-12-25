@@ -1,7 +1,7 @@
 import {web} from '../platform/host.js'
 import {validHairstyle,hairstyleBytes} from '../platform/hairstyles.js'
 import {presetPreview} from '../epic/package-reader.js'
-import {bodyPreset,names,presetsFor,engines} from './studio-presets.js'
+import {bodyPreset,names,presetsFor,douyinOrder,engines} from './studio-presets.js'
 import {listProjects} from './project-library.js'
 
 const base='/api/humanoit/projects'
@@ -81,8 +81,13 @@ const templates=()=>Object.keys(engines).flatMap(engine=>presetsFor(engine).map(
   engine,preset,name:names[preset],thumb:presetThumbnail(preset,engine),
   path:engines[engine]+(engine==='epic'?' · Full character':' · Body and pose')
 })))
+const douyinTemplates=()=>douyinOrder.map(preset=>({
+  engine:'epic',preset,name:names[preset],thumb:presetThumbnail(preset,'epic'),
+  path:'MetaHuman · Douyin Beauty'
+}))
 export async function catalog(source='recent'){
   if(source==='templates')return templates()
+  if(source==='douyin')return douyinTemplates()
   const browser=async()=>(await listProjects()).map(({state,id,thumb,updated})=>({
     id,name:state.name,thumb,updated,path:'Saved in this browser'
   }))

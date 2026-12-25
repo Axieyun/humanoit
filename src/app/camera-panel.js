@@ -1,4 +1,4 @@
-import {creatorCamera,patchOptics,readOptics,standardLens} from '../studio/optics.js'
+import {creatorCamera,douyinPortraitCamera,douyinPortraitLenses,douyinShortVideoLenses,patchOptics,readOptics,standardLens} from '../studio/optics.js'
 import {div,span,button,h,attr,fmt,toggle,clamp} from './ui.js'
 import './camera-panel.css'
 export function cameraPanel(ctx,draft,change){
@@ -11,7 +11,9 @@ export function cameraPanel(ctx,draft,change){
     refresh()
   }
   const presets=div('choose lens-picks')
-  const buttons=[35,50,100].map(mm=>button(mm+' mm',()=>apply({fov:api.field(mm)})))
+  const lensOptions=[24,28,35,50,...douyinPortraitLenses,100]
+  const buttons=lensOptions.map(mm=>button(mm+' mm',()=>apply({fov:api.field(mm),douyinPortrait:douyinPortraitLenses.includes(mm),shortVideo:douyinShortVideoLenses.includes(mm)})))
+  const portrait=button('Douyin 75 mm',()=>{change('camera',douyinPortraitCamera(api,75));refresh()},'Camera','secondary')
   presets.append(...buttons)
   const pair=(label,key,min,max,unit,step,write)=>{
     const el=attr(h('input'),{type:'number',min,max,step:'any','aria-label':label,inputmode:'decimal'})
@@ -46,10 +48,10 @@ export function cameraPanel(ctx,draft,change){
     fields.far.disabled=!current.far
     if(!current.far)fields.far.value=''
     fields.far.placeholder='∞'
-    buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(Math.abs(current.focal-[35,50,100][i])<.001)))
+    buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(Math.abs(current.focal-lensOptions[i])<.001)))
     status.textContent=current.legacy?'Saved framing · equivalent lens':'Super 35 · '+fmt(api.defaults[3])+' mm'
   }
-  body.append(status,presets,
+  body.append(status,presets,portrait,
     pair('Focal length','focal',1,1000,'mm',1,v=>apply({fov:api.field(v)})),
     pair('Field of view','fov',1,170,'°',.1),
     pair('Near view plane','near',.001,100,'cm',.1),

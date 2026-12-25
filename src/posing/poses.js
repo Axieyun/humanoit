@@ -1,8 +1,10 @@
 // Joint deltas in degrees about the fitted local axes. X runs down a limb,
 // Y controls abduction and Z bends the elbow and knee in the DNA frames.
 import {templates,templateRotations} from './templates.js'
+import douyinPoses from './douyin-poses.js'
 const rad=Math.PI/180
-export const poseIds=['a','t','relaxed','stride','squat','contrapposto','reach',...Object.keys(templates)]
+export const douyinPoseAliases=Object.freeze(Object.fromEntries(Object.entries(douyinPoses).map(([id,p])=>[id,p.base])))
+export const poseIds=['a','t','relaxed','stride','squat','contrapposto','reach',...Object.keys(templates),...Object.keys(douyinPoses)]
 import {prepareLegs} from './legs.js'
 export function configure(data){
   const names=data.jointNames,legs=prepareLegs(data)
@@ -15,8 +17,18 @@ export function configure(data){
     })
     compiled.set(id,{base:template.base,rotations})
   }
+  // The full Douyin catalog carries posture, bilateral and joint channels in
+  // the same schema as the neutral templates. Compile those channels once so
+  // every runtime pose uses the authored, bounded full-body rotations.
+  for(const [id,template] of Object.entries(douyinPoses)){
+    const rotations=Object.entries(templateRotations(template)).map(([name,xyz])=>{
+      if(indices[name]===undefined||xyz.length!==3||!xyz.every(Number.isFinite))throw Error('Invalid Douyin pose channel '+name)
+      return [indices[name]+3,xyz.map(v=>v*rad)]
+    })
+    compiled.set(id,{base:template.base,rotations})
+  }
   return function angles(d,id,options,rest){
-    const template=compiled.get(id),pose=template?.base??id
+    const template=compiled.get(id),pose=template?.base??douyinPoseAliases[id]??id
     d.fill(0)
     const scale=rad
     function set(name,x=0,y=0,z=0){

@@ -2,23 +2,25 @@ import {settleBreasts} from './breast-physics.js'
 import {clamp,smooth} from '../math/mesh.js'
 
 export const breastControls=[
-  ['size','Size',-30,45,'%','Grow around the existing centers. Spacing stays fixed.'],
-  ['projection','Projection',-12,20,'mm','Move the front surface forward or back.'],
+  ['size','Size',-30,75,'%','Grow around the existing centers. Spacing stays fixed.'],
+  ['projection','Projection',-12,32,'mm','Move the front surface forward or back.'],
   ['width','Width',-25,25,'%','Widen or narrow the base around each center.'],
   ['roundness','Roundness',-100,100,'%','Change the transition from a tapered profile to a rounded one.'],
   ['upper','Upper fullness',-100,100,'%','Shape the upper curve toward the collarbone.'],
   ['lower','Lower fullness',-100,100,'%','Adjust fullness above the lower fold.'],
   ['lift','Lift',-15,20,'mm','Move the whole shape up or down.'],
   ['spacing','Spacing',-22,22,'mm','Change the total span. Each side moves by half the setting.'],
-  ['gravity','Gravity',-100,100,'%','Shift fullness downward and lower the tip. Negative values give more support.']
+  ['gravity','Gravity',-100,100,'%','Shift fullness downward and lower the tip. Negative values give more support.'],
+  ['cleavage','Cleavage',0,100,'%','Bring the medial tissue together with a soft, collision-safe central band.'],
+  ['pushUp','Push-up',0,100,'%','Lift the lower pole and add restrained upper fullness.']
 ].map(([id,label,min,max,unit,tip])=>({id,label,min,max,unit,tip,step:unit==='mm'?.5:1}))
 
 // These Params edits stay independent of the optional Sculpt stack.
 export function activeDetail(s){
   if(s.custom!==false)return s.detail
-  const {breasts,glutes,muscleDefinition,proportions,proportionVersion,localContours}=s.detail||{}
+  const {breasts,glutes,muscleDefinition,proportions,proportionVersion,localContours,contactMorphs}=s.detail||{}
   return {...(breasts&&{breasts}),...(glutes&&{glutes}),
-    ...(proportions&&{proportions}),...(proportionVersion&&{proportionVersion}),...(localContours&&{localContours}),...(muscleDefinition&&{muscleDefinition})}
+    ...(proportions&&{proportions}),...(proportionVersion&&{proportionVersion}),...(localContours&&{localContours}),...(muscleDefinition&&{muscleDefinition}),...(contactMorphs&&{contactMorphs})}
 }
 
 export const physicsControls=[
@@ -71,7 +73,9 @@ function patches(data){
       // the off-centre silhouette and formed a ledge above the fold.
       const rim=smooth(0,.56,Math.abs(h))*(h<0?.36:1)
       const foldDistance=Math.hypot(dx,y+.06)
-      points.push({i,edge,upper,lower,rim,u:u*1.32,h:h*(h<0?1:1.55),foldDistance})
+      const medialEdge=smooth(.0045,.030,x)*smooth(.052,.118,z)*smooth(1.0,.16,r)
+      const medialBand=smooth(.095,.015,x)*smooth(-.048,.015,y)*smooth(.082,.025,y)
+      points.push({i,edge,upper,lower,rim,u:u*1.32,h:h*(h<0?1:1.55),foldDistance,medialEdge,medialBand})
     }
     return {side:sign>0?'left':'right',center,sign,points}
   })
@@ -86,7 +90,7 @@ export function shapeBreasts(data,rest,input,bindings){
   const p=rest.positions.slice()
   for(const {side,center,sign,points} of patches(data)){
     if(!settings[side])continue
-    const {size=0,projection=0,width=0,roundness=0,upper=0,lower=0,lift=0,spacing=0}=settings[side]
+    const {size=0,projection=0,width=0,roundness=0,upper=0,lower=0,lift=0,spacing=0,cleavage=0,pushUp=0}=settings[side]
     const gravity=physics?0:settings[side].gravity||0
     const cx=p[center],cy=p[center+1]
     for(const pt of points){
@@ -102,6 +106,15 @@ export function shapeBreasts(data,rest,input,bindings){
       const depth=.56*size+projection+.125*roundness*rim+
         .21*upper*pt.upper+.16*lower*pt.lower+.10*gravity*(pt.lower-pt.upper)
       p[i+2]+=.001*edge*(depth < -12 ? -12+7*Math.tanh((depth+12)/7) : depth)
+      const clv=cleavage*.01,pup=pushUp*.01
+      if(clv>0){
+        p[i]-=sign*.0135*clv*pt.medialEdge*pt.medialBand
+        p[i+2]+=.0110*clv*pt.medialEdge*pt.medialBand
+      }
+      if(pup>0){
+        p[i+1]+=.014*pup*pt.edge*(.45+.55*pt.lower)
+        p[i+2]+=.012*pup*pt.edge*(pt.upper*.95-pt.lower*.35)
+      }
     }
   }
   const breastCages=physics?settleBreasts(p,patches(data),settings,rest.positions,bindings):null

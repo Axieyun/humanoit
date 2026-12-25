@@ -40,6 +40,11 @@ export function skinMaterial(complexion){
   for(const key of ['Photo','Coverage','Surface','Gain','Spread','Back','Oil','Light','Relief','Pattern','Region','Specks','Patches']){
     uniforms['skin'+key]={value:new T.Vector4()}
   }
+  // F0 0.028 is the dielectric skin reflectance at IOR 1.40.  The live
+  // shader uses this as a second, narrower GGX lobe without adding samplers.
+  uniforms.skinDualLobe={value:new T.Vector4(1.5,.4,.48,.028)}
+  // Keep legacy skins exact until Douyin beauty is explicitly enabled.
+  uniforms.skinPoreSmooth={value:1}
   function update(look){
     const s=readSkin(look)
     if(!patchesLoaded&&(s.skinPatchTone||s.skinPatchFlush)){
@@ -68,6 +73,10 @@ export function skinMaterial(complexion){
     uniforms.skinBack.value.set(s.skinTransmission*.01,s.skinDepth,s.skinForward*.01,s.skinShadow*.01)
     uniforms.skinOil.value.set(s.skinOil*.01,0,s.skinZone*.01,s.skinSweat*.01)
     uniforms.skinLight.value.set(0,s.skinFuzz*.01,uniforms.skinLight.value.z,((s.skinIOR-1)/(s.skinIOR+1))**2)
+    const beauty=Math.max(0,Math.min(1,look.realisticShading?.douyinBeauty??0))
+    const oil=Math.max(0,Math.min(1,s.skinOil*.01))
+    uniforms.skinDualLobe.value.set(1.5,.4,.28+.5*oil+(.16*beauty),.028)
+    uniforms.skinPoreSmooth.value=beauty>0?Math.max(.18,Math.min(1,.4+.35*(1-beauty))):1
     uniforms.skinRelief.value.set(s.skinPoreScale*.01,s.skinLines*.01,s.skinDry*.01,s.skinCavity*.01)
     uniforms.skinPattern.value.set(s.skinMottle*.01,s.skinFreckleSize*.01,s.skinFreckleDark*.01,s.skinSpots*.01)
     uniforms.skinRegion.value.set(s.skinEye*.01,s.skinJoint*.01,s.skinSun*.01,s.skinIndirectAO*.01)
@@ -110,9 +119,9 @@ SkinSample sampleSkin(vec3 p,vec3 base){
   float region=(.68+.32*face)*(1.-.6*eyes)*(.79+.18*center+.21*vFeatures.z);
   float cheek=front*patchAt(q,vec2(39.,-16.),vec2(25.,18.));
   float nose=front*patchAt(q,vec2(0.,-16.),vec2(15.,25.));
-  float pores=skinSurface.z*(nose+cheek);
+  float pores=skinSurface.z*(nose+cheek)*skinPoreSmooth;
   region*=1.+pores;
-  MicroSample relief=skinNormals(p,skinRelief.x,1.34*zone*region*skinSpecks.y);
+  MicroSample relief=skinNormals(p,skinRelief.x,1.34*zone*region*skinSpecks.y*skinPoreSmooth);
   vec4 fine=complexionSample(p/skinRelief.x);
   vec4 broad=complexionSample(p*.277+vec3(.34,.73,.16));
   vec4 spots=complexionSample(p/skinPattern.y+vec3(.021,.051,.011));

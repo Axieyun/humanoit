@@ -10,7 +10,9 @@ export const ocularControls=[
   ['lidFoldHeight','Crease height'],['lidFold','Crease depth'],['lidHood','Upper lid hood'],['lidPad','Lower lid roll'],
   ['orbitalFullness','Under-eye volume'],['tearTrough','Tear trough'],['cornerFold','Inner corner fold'],
   ['innerCanthus','Inner corner height'],['outerCanthus','Outer corner height'],
-  ['canthalSpan','Eye corner width']
+  ['canthalSpan','Eye corner width'],
+  ['aegyoSalVolume','Aegyo-sal geometric volume'],['doubleLidFold','Parallel double-eyelid fold'],
+  ['outerCanthusSoft','Soft outer-canthus drop'],['eyeSphereScale','Eye sphere scale']
 ].map(([id,label])=>({id,label}))
 
 const sat=x=>Math.max(0,Math.min(1,x))
@@ -44,13 +46,14 @@ export function ocularFit(db,anchor){
       const hood=span*bell((upper-5.8)/2.8)
       const pad=span*bell((lower-2.15)/2.12)
       const volume=edge*bell((x-35)/13)*bell((lower-6)/4.7)
+      const aegyo=span*bell((lower-3.1)/1.85)*smooth((lower-.35)/1.15)
       const trough=edge*bell((x-25)/9)*bell((lower-7.6-.44*(x-25))/2.6)
       const inner=edge*bell((x-19.7)/3.4)*bell((y-7.4)/5.1)
       const up=span*bell(Math.max(0,upper)/3.4)*smooth((y-8)/3)
       const down=span*bell(Math.max(0,lower)/3.5)*smooth((8-y)/3)
       const medial=bell((x-17)/7.8)*bell((y-5)/8)*edge
       const lateral=bell((x-45)/9)*bell((y-8)/9)*edge
-      points.push({i,u,y,medial,lateral,support,fold,height,hood,pad,volume,trough,inner,up,down})
+      points.push({i,u,y,medial,lateral,support,fold,height,hood,pad,volume,aegyo,trough,inner,up,down})
     }
     return {side,sign,from,to,joints,points}
   })
@@ -81,6 +84,18 @@ export function ocularFit(db,anchor){
       const bag=get('orbitalFullness'),hollow=get('tearTrough'),corner=get('cornerFold')
       const inside=get('innerCanthus'),outside=get('outerCanthus'),span=get('canthalSpan')
       const upper=get('lidUpper'),lower=get('lidLower')
+      const aegyo=get('aegyoSalVolume'),parallel=get('doubleLidFold')
+      const softOuter=get('outerCanthusSoft'),sphere=get('eyeSphereScale')
+      if(sphere){
+        // A value of 5–8 means the requested 5–8% globe enlargement. The
+        // range is bounded by the profile normalizer before it reaches here.
+        const scale=1+.8*sphere
+        const cx=sign*.032,cy=.008,cz=.106
+        for(let i=from;i<to;i++){
+          const j=(JOINTS+i)*3
+          add(rest,j,(rest[j]-cx)*1000*(scale-1),(rest[j+1]-cy)*1000*(scale-1),(rest[j+2]-cz)*1000*(scale-1))
+        }
+      }
       for(const p of points){
         const i=(JOINTS+p.i)*3
         const inner=corner*p.inner
@@ -88,11 +103,12 @@ export function ocularFit(db,anchor){
         // tangential motion changes depth along the slope of the sphere.
         const z=p.support*(dz+(.50*p.u*dx+(p.y-9)*(.5*dy+iris))/13)
         const relief=-.85*p.fold*crease+.96*p.hood*cover+1.05*p.pad*roll
-          +1.48*p.volume*bag-1.28*p.trough*hollow+.64*inner
+          +1.48*p.volume*bag+1.55*p.aegyo*aegyo-1.28*p.trough*hollow+.64*inner
+          +.72*p.fold*parallel
         add(rest,i,sign*(.50*p.support*dx+1.12*inner),.5*p.support*dy+2.66*p.height*height-.86*p.hood*cover-.35*inner,z+relief)
         // The corners stay attached during a blink. Reduce the extra travel
         // along the lid margin as the authored closure takes over.
-        const vertical=(inside>0?.62:1.9)*inside*p.medial+2.45*outside*p.lateral
+        const vertical=(inside>0?.62:1.9)*inside*p.medial+2.45*outside*p.lateral*(1-.42*softOuter)
         const lateral=span*(1.8*p.lateral-1*p.medial)
         const depth=-(vertical*(p.y-9)+lateral*p.u)/22
         const lift=1.95*upper*p.up+1.42*lower*p.down

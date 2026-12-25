@@ -122,7 +122,17 @@ export function stylePanel(ctx){
     const options=Object.entries(moods).map(([id,m])=>{
       const chip=h('button','mood',span('lamp'),span('',m.name))
       chip.firstChild.style.background=m.bg
-      chip.onclick=()=>ctx.edit(s=>s.look.light=id,'commit',{panel:true})
+      chip.onclick=()=>ctx.edit(s=>{
+        s.look.light=id
+        const preset={
+          douyinButterfly:'butterfly',douyinRing:'ring',douyinFlash:'flash',
+          douyinOvercast:'overcast',douyinCafe:'cafe',douyinRedFlash:'redFlash',
+          darkFlashCCD:'darkFlashCCD',overcastConcrete:'overcastConcrete',koreanCafe:'koreanCafe',
+          softboxIndoor:'softboxIndoor',crimsonHorror:'crimsonHorror'
+        }[id]
+        if(preset)s.look.douyinLightPreset=preset
+        else delete s.look.douyinLightPreset
+      },'commit',{panel:true})
       return pressed(chip,id===s.look.light)
     })
     const params=[

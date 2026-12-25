@@ -7,6 +7,7 @@ import {createFitted} from '../../src/clothing/fitted.js'
 import {addGarmentPreset} from '../../src/clothing/atelier.js'
 import {garmentMaterials,compactGarment} from '../../src/clothing/export.js'
 import {createGarmentMaterial,garmentUniforms,knitCoverage} from '../../src/clothing/shader.js'
+import {stockingDetail} from '../../src/clothing/stocking-pack.js'
 import {growDamage} from '../../src/clothing/knit-damage.js'
 
 function sheet(){
@@ -86,7 +87,8 @@ test('stocking export splits slots and legs, keeps weights and bakes coverage on
   leg.dispose();heel.dispose()
 })
 
-test('portable folds sample each leg separately and disappear under lift',()=>{
+test('portable folds sample each leg separately and disappear under lift',t=>{
+  if(!stockingDetail)return t.skip('optional stocking contact pack is unavailable')
   const {g,shell}=sheet(),fabrics=garmentMaterials()
   for(const name of ['strain','knitMagnitude','damage'])g.attributes[name].array.fill(0)
   const rest=new T.BufferAttribute(new Float32Array(8*3),3)

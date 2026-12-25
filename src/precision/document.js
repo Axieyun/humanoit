@@ -8,6 +8,8 @@ import {checkSmoothing} from '../head/smoothing.js'
 import {anatomy} from '../head/anatomy.js'
 import {appearanceControls,defaults} from '../portrait/complexion.js'
 import {validateLipLook} from '../lips/map.js'
+import {validateDouyinProfile} from '../head/douyin-profile.js'
+import {validateDouyinHair} from '../portrait/douyin-hair.js'
 const lipKeys=appearanceControls.filter(c=>c.group==='Lips').map(c=>c.id)
 export const sharedKey='forma.face.saved.1'
 export const draftKey='forma.face.draft.1'
@@ -19,6 +21,7 @@ export function faceDocument(head={},look={},name='Untitled face'){
   if(look.lipMap!=null)vars.lipMap=look.lipMap
   if(look.creatorDental)vars.creatorDental=dentalSettings(look.creatorDental)
   if(look.creatorLashes)vars.creatorLashes=lashSettings(look.creatorLashes)
+  if(look.douyinHair)vars.douyinHair=structuredClone(look.douyinHair)
   return {version:1,name,eyeMaterial:materialPreset(look,name),head:{preset:'neutral',values:{},expression:{},precision:{version:1,strength:1,points:{}},...copy},look:vars}
 }
 // Keep ordinary documents readable. Thousands of individual brush edits
@@ -53,6 +56,13 @@ export function parseFace(obj,head){
   if(compression!==undefined&&(!Number.isFinite(compression)||compression<0||compression>100))throw Error('Invalid smile compression')
   const douyin=doc.head.douyinCG
   if(douyin!==undefined&&(!Number.isFinite(douyin)||douyin<0||douyin>100))throw Error('Invalid Douyin CG smooth')
+  if(doc.head.douyinProfile!==undefined){
+    doc.head.douyinProfile=validateDouyinProfile(doc.head.douyinProfile)
+    // A profile is an authored recipe, while values/anatomy remain the final
+    // editable result.  Keep the recipe normalized without silently replacing
+    // hand edits made after it was applied.
+  }
+  if(doc.look.douyinHair!==undefined)doc.look.douyinHair=validateDouyinHair(doc.look.douyinHair)
   if(doc.head.anatomy!=null){
     const allowed=new Set(Object.values(anatomy).flat().map(c=>c.id))
     for(const [side,values] of Object.entries(doc.head.anatomy)){
@@ -68,7 +78,7 @@ export function parseFace(obj,head){
     if(!Number.isInteger(+key)||!head.canDetail(+key)||!Array.isArray(v)||v.length!==4||!v.every(Number.isFinite))throw Error('Invalid point')
   }
   for(const [k,v] of Object.entries(doc.look)){
-    if(k==='creatorDental'||k==='creatorLashes'||k==='lipMap')continue
+    if(k==='creatorDental'||k==='creatorLashes'||k==='lipMap'||k==='douyinHair')continue
     if(typeof v!==typeof lookDefaults[k]||(typeof v==='number'&&!Number.isFinite(v)))throw Error('Invalid appearance')
     if(typeof v==='string'&&k!=='light'&&k!=='hair'&&!/^#[a-f0-9]{6}$/i.test(v))throw Error('Invalid color')
   }
@@ -80,6 +90,7 @@ export function parseFace(obj,head){
 export function applyFace(s,doc){
   s.head=structuredClone(doc.head)
   for(const k of ['creatorDental','creatorLashes'])if(doc.look[k])s.look[k]=structuredClone(doc.look[k])
+  if(doc.look.douyinHair)s.look.douyinHair=structuredClone(doc.look.douyinHair)
   for(const k of ['eyeColor','eyeIris','eyePupil','eyeRing','eyeVeins','eyeVesselReach','eyeIrisDepth','eyeWetness','browColor','browDensity','browLength','browSoftness',...lipKeys,...accents.map(c=>c.id)])s.look[k]=doc.look[k]??lookDefaults[k]
   if(doc.look.lipMap==null)delete s.look.lipMap
   else s.look.lipMap=doc.look.lipMap

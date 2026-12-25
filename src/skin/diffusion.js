@@ -50,6 +50,8 @@ export const diffusionGLSL=`
 uniform sampler2D skinDiffusion;
 uniform vec2 skinRenderFlags;
 uniform vec4 skinSpread,skinBack,skinLight;
+uniform vec4 skinDualLobe;
+uniform float skinPoreSmooth;
 float skinExposure,skinWeight,skinOilWeight,skinFilmWidth,skinCurvature;
 vec3 skinMacroNormal,skinEnergy;
 vec3 diffuseProfile(float cosine,vec3 curvature){
@@ -68,12 +70,19 @@ void RE_Direct_Dermal(const in IncidentLight light, const in vec3 pos, const in 
   }
   vec3 L=light.direction;
   float nl=saturate(dot(N,L)),t=clamp(dot(skinMacroNormal,L),-1.,1.);
-  // Mix two complete GGX lobes with a common Fresnel response.
-  PhysicalMaterial oilMat=mat;
-  oilMat.roughness=min(mat.roughness,skinFilmWidth);
-  vec3 base=BRDF_GGX_Multiscatter(L,V,N,mat);
-  vec3 oil=BRDF_GGX(L,V,N,oilMat);
-  vec3 sheen=mix(base,oil,skinWeight*skinOilWeight);
+  // Dual-lobe GGX for skin. The wide lobe carries the velvet cheek response
+  // and the narrow lobe is driven by T-zone and makeup oil. Both use the
+  // measured dielectric F0 instead of the plastic-looking default.
+  PhysicalMaterial broad=mat;
+  broad.roughness=clamp(mat.roughness*skinDualLobe.x,.045,1.);
+  broad.specularColor=vec3(skinDualLobe.w);
+  PhysicalMaterial narrow=mat;
+  narrow.roughness=clamp(mat.roughness*skinDualLobe.y,.025,1.);
+  narrow.specularColor=vec3(skinDualLobe.w);
+  vec3 base=BRDF_GGX_Multiscatter(L,V,N,broad);
+  vec3 oil=BRDF_GGX(L,V,N,narrow);
+  float lobe=clamp(skinDualLobe.z*(.44+.56*skinOilWeight),0.,1.);
+  vec3 sheen=mix(base,oil,lobe);
   // Leave the broad tissue response under a smoother mobile surface film.
   // Occlusion at the contact seam is applied after direct lighting.
   float film=lipCoating(vForm);
@@ -104,6 +113,11 @@ void RE_Direct_Dermal(const in IncidentLight light, const in vec3 pos, const in 
   trans*=skinWeight*skinBack.x*back*phase*(1.-smoothstep(19.,31.,thickness))*skinRenderFlags.y;
   vec3 lit=light.color*BRDF_Lambert(mat.diffuseColor);
   vec3 response=nl+delta+trans;
+  // Keep the warm transport from stealing energy from the two specular
+  // lobes. The grazing term is the same dielectric Fresnel curve used by
+  // the skin BRDF and remains bounded for mobile precision.
+  float fSpec=skinDualLobe.w+(1.-skinDualLobe.w)*pow(1.-saturate(dot(N,V)),5.);
+  response*=1.-clamp(fSpec*(.45+.55*lobe),0.,.35);
   // Douyin CG beauty mode: branchless wrap-diffuse across cheeks, chin, philtrum & ears
   response+=max(vec3(0.),vec3(clamp(t*.76+.32,0.,1.))*vec3(1.025,.992,.990)-response)*(.40*skinSpecks.w);
   // A direct light on the side of an opened fold should not retain
@@ -136,6 +150,11 @@ float outerLip=lipBorder(vForm)*vLipBand.z*skinRegion.w;
 float kx=length(dFdx(skinMacroNormal))/max(1.e-5,1000.*length(dx));
 float ky=length(dFdy(skinMacroNormal))/max(1.e-5,1000.*length(dy));
 skinCurvature=mix(vOptics.x,max(vOptics.x,min(1.5,max(kx,ky))),outerLip);
+// Penner-style pre-integrated curvature boost. Derivatives are evaluated in
+// the posed frame, so ears, nose tip, apple cheeks and jaw rims retain a
+// soft pink transition without a screen-space blur pass.
+float screenCurvature=clamp((length(dFdx(normal))+length(dFdy(normal)))*.42,0.,1.);
+skinCurvature=max(skinCurvature,mix(vOptics.x,min(1.5,vOptics.x+.68*screenCurvature),skinExposure));
 skinWeight=max(skinWeight,skinExposure*outerLip);
 skinEnergy=vec3(0.);
 skinOilWeight=surface.oil;

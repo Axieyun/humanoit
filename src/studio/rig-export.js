@@ -9,6 +9,8 @@ import {readyGarmentMaps} from '../clothing/shader.js'
 import {withTearPixels} from '../clothing/tear-render.js'
 import {epicExportNotice} from '../epic/export-terms.js'
 import {garmentBinder,importBinder,garmentCoverage,garmentMaterials,garmentOwner,garmentName,compactGarment,refineExportSurface} from '../clothing/export.js'
+import {douyinMaterialManifest} from './material-export.js'
+import {buildVrm1Extensions} from './vrm-export.js'
 
 // Transform each world-space bind into a local transform without assuming
 // storage order. The exported pose is the bind pose, preserving sculpt and
@@ -235,11 +237,33 @@ export async function glb(stage,title,resolution,rig,{state=rig?.state,onGarment
       await rig.progress?.('Writing animation rig…')
     }
     if(garments.included.length||garments.omitted.length)out.userData.ultrahumanGarments=garments
+    const douyin=douyinMaterialManifest(stage.pipeline?.look??stage.look)
+    if(douyin)out.userData.douyinBeauty=douyin
     onGarments?.(garments)
     const credits=state?.engine==='epic'?epicExportNotice:[]
     const exporter=new GLTFExporter()
     exporter.register(writer=>({
-      beforeParse(){writer.json.asset.copyright=credits.join('\n').trim()}
+      beforeParse(){
+        writer.json.asset.copyright=credits.join('\n').trim()
+        // Attach a standards-compliant VRM 1.0 envelope during the exporter
+        // pass, when node names and materials have already been collected.
+        // This keeps the existing GLB bytes and animation path intact while
+        // making the same avatar consumable by Blender, Unity and UE5 VRM tools.
+        const nodeIndexByName=Object.fromEntries((writer.json.nodes??[]).map((node,index)=>[node.name,index]).filter(([name])=>name))
+        const look=stage.pipeline?.look??stage.look??state?.look??{}
+        const vrm=buildVrm1Extensions({
+          nodeIndexByName,
+          meta:{name:title},
+          look,
+          breastPhysics:state?.breastPhysics??state?.bodyPhysics,
+          guomanStyle:look.guomanStyle
+        })
+        writer.json.extensionsUsed=[...new Set([...(writer.json.extensionsUsed??[]),...vrm.extensionsUsed])]
+        writer.json.extensions={...(writer.json.extensions??{}),...vrm.extensions}
+        for(const material of writer.json.materials??[]){
+          material.extensions={...(material.extensions??{}),...(vrm.materialExtensions??{})}
+        }
+      }
     }))
     const bytes=new Uint8Array(await exporter.parseAsync(out,{binary:true,onlyVisible:true,trs:true,animations}))
     if(!rig)return bytes
