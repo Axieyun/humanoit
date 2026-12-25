@@ -42,7 +42,11 @@ export function prepareLegs(data){
       const hip=a.clone().sub(pelvis).applyQuaternion(pelvic).add(pelvis)
       const l=a.distanceTo(b),m=b.distanceTo(c),length=l+m
       // Signed foot placement in leg lengths, pitch and additional toe-out.
-      const target=Array.isArray(feet?.[s>0?'left':'right'])?feet[s>0?'left':'right']:null
+      // Seated previews use millimetre arrays while Footsie and the foot
+      // diagnostic loops pass solved ankle targets. Accept both shapes so a
+      // foot close-up cannot leave the captured chain without a target.
+      const rawTarget=feet?.[s>0?'left':'right']
+      const target=Array.isArray(rawTarget)||rawTarget&&typeof rawTarget==='object'?rawTarget:null
       const scale=length/.835
       const [side,ahead,baseAngle,out,knee]=seated
         ?[0,0,target?.[3]??(s>0?34:29),(target?.[2]??s*6)*s,0]

@@ -125,3 +125,11 @@ const {bytes, recipe} = await generateHunyuan3DProp({recipeId: 'bunnyEars', imag
 const fit = fitGeneratedPropToSocket(meshBox, recipe) // -> { attachBone, localPos, localEulerDeg, scale, pivotOffset, userData }
 mesh.scale.setScalar(fit.scale); mesh.position.fromArray(fit.pivotOffset); Object.assign(mesh.userData, fit.userData)
 ```
+
+---
+
+## Wave 3 — Full Simplified Chinese Localization (`zh-CN` / `EN` Live Switcher)
+- Added `src/i18n/index.js` + 3 modular dictionaries (`src/i18n/dict-core.js` [1,613], `src/i18n/dict-beauty.js` [1,737], `src/i18n/dict-wardrobe-hair.js` [1,129]; **4,058 unique entries merged**) + `tests/i18n/i18n.test.mjs` (`5/5 pass`).
+- Wired `installDomI18n(document)` in `src/start.js`, mounted `.pg-locale-btn` (`中文` / `EN`) in `src/app/nixie/project-bar.js`, and updated compact CSS labels in `src/app/editor.css` & `src/app/nixie/project-bar.css`.
+- Also fixed a 1-char syntax typo (`}))])` -> `})])`) in `src/content/douyin-cases.js:27` and `skinPoreSmooth` GLSL declaration order (`src/skin/diffusion.js` -> `src/skin/material.js`) + `sitting` SVG fallback (`src/app/parts.js`).
+- Verified live in browser (`http://127.0.0.1:5848/editor?lang=zh`): lossless `中文 ↔ EN` toggle, 0 console/network errors, 3D character renders cleanly.

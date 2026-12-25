@@ -50,8 +50,8 @@ dialog.pg-project-list{
   .pg-app-actions :is(.pg-editor-link,.mcp-settings,.pg-new-content) span{display:none}
 }
 @media(max-width:960px){
-  .pg-app-actions .pg-app-btn:not(.pg-open-wizard){width:26px;padding:0}
-  .pg-app-actions .pg-app-btn:not(.pg-open-wizard) span{display:none}
+  .pg-app-actions .pg-app-btn:not(.pg-open-wizard,.pg-locale-btn){width:26px;padding:0}
+  .pg-app-actions .pg-app-btn:not(.pg-open-wizard,.pg-locale-btn) span{display:none}
 }
 @media(max-width:895px){
   .pg-project-topbar{gap:7px;padding-inline:7px}

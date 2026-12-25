@@ -1,4 +1,5 @@
 import {startUsage} from './platform/web/usage.js'
+import {installDomI18n} from './i18n/index.js'
 
 // Check for the licensed local pack before evaluating any dependent modules.
 // A standalone build must still explain what is needed without a failed boot.
@@ -9,6 +10,7 @@ const entries={
   face:()=>import('./precision/studio.js')
 }
 async function start(){
+  installDomI18n(document)
   const entry=document.querySelector('#app[data-entry]').dataset.entry
   const web=import.meta.env.MODE==='web'
   const editorReady=web&&entry==='editor'?startUsage():undefined

@@ -172,7 +172,7 @@ export function launcher({closed=false,open}){
   wizard.classList.add('pg-open-wizard')
   const recent=start('Recent Projects','Local files and browser saves','Clock',()=>refresh('recent'))
   const templates=start('Explore Templates','Start from a character template','Image',()=>refresh('templates'))
-  const douyin=start('Douyin Beauty','Five bounded creator body cards','Sparkles',()=>refresh('douyin'))
+  const douyin=start('Douyin Beauty','Five body cards plus a ready-made style case','Sparkles',()=>refresh('douyin'))
   const directory=start(importLabel,'Open copies from another folder','FolderOpen',()=>refresh('folder'))
   const library=button('Browser saves',()=>refresh('browser'),'Library','link')
   const actions={recent,templates,douyin,browser:library,folder:directory}

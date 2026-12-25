@@ -2,6 +2,7 @@ import {web} from '../platform/host.js'
 import {validHairstyle,hairstyleBytes} from '../platform/hairstyles.js'
 import {presetPreview} from '../epic/package-reader.js'
 import {bodyPreset,names,presetsFor,douyinOrder,engines} from './studio-presets.js'
+import {douyinCasePresets} from '../content/douyin-cases.js'
 import {listProjects} from './project-library.js'
 
 const base='/api/humanoit/projects'
@@ -81,10 +82,16 @@ const templates=()=>Object.keys(engines).flatMap(engine=>presetsFor(engine).map(
   engine,preset,name:names[preset],thumb:presetThumbnail(preset,engine),
   path:engines[engine]+(engine==='epic'?' · Full character':' · Body and pose')
 })))
-const douyinTemplates=()=>douyinOrder.map(preset=>({
-  engine:'epic',preset,name:names[preset],thumb:presetThumbnail(preset,'epic'),
-  path:'MetaHuman · Douyin Beauty'
-}))
+const douyinTemplates=()=>[
+  ...douyinOrder.map(preset=>({
+    engine:'epic',preset,name:names[preset],thumb:presetThumbnail(preset,'epic'),
+    path:'MetaHuman · Douyin Beauty'
+  })),
+  ...douyinCasePresets.map(recipe=>({
+    engine:'epic',preset:recipe.bodyPreset,caseId:recipe.id,name:recipe.name,
+    thumb:presetThumbnail(recipe.bodyPreset,'epic'),path:'MetaHuman · Douyin Beauty Case'
+  }))
+]
 export async function catalog(source='recent'){
   if(source==='templates')return templates()
   if(source==='douyin')return douyinTemplates()

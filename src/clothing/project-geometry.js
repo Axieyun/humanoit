@@ -77,6 +77,8 @@ export function readProjectGeometry(type,input){
 export function meshRegions({shoe,parts}){
   const names=new Set(shoe?['upper','lining','sole']:[])
   if(shoe?.heel)names.add('heel')
+  if(shoe?.bow)names.add('bow')
+  if(shoe?.instepStrap)names.add('strap')
   for(const {region} of parts)names.add(region)
   return names
 }

@@ -5,6 +5,7 @@ import {resetPoint} from './reset.js'
 import {thumbnail} from './photo.js'
 import {projectStore,recordVisit} from './project-catalog.js'
 import {assistantRecovery} from './assistant-recovery.js'
+import {applyDouyinCase} from '../content/douyin-cases.js'
 const selection='humanoit.workspace'
 
 export function previousWorkspace(){
@@ -232,12 +233,13 @@ export function projectWorkspace(ctx){
       }
       const engine=row.engine||ctx.s.engine
       const state=await openPreset(preset,engine,(await engineFor(engine)).library,{onWarning:message=>ctx.notify(message,true)})
+      const composed=row.caseId?applyDouyinCase(state,row.caseId):state
       if(fresh){
         const used=new Set(projects().map(p=>p.name))
         state.name='Untitled'
         for(let i=2;used.has(state.name);i++)state.name='Untitled '+i
       }
-      return activate({state,fresh,tab:'Body',sub:'Params'})
+      return activate({state:composed,fresh,tab:'Body',sub:'Params'})
     })
   }
   const fresh=()=>open({fresh:true})

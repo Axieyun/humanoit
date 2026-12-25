@@ -1,7 +1,8 @@
 // An optional compact last, in millimetres. Sections run from heel to toe.
 // Keep only the measurements in the project. Rebuild the same topology for
 // each foot, including the returns at the opening and the underside.
-export function readShoe({sections,heel}={}){
+export function readShoe(input={}){
+  const {sections,heel}=input
   const within=(x,min,max)=>Number.isFinite(x)&&x>=min&&x<=max
   if(!Array.isArray(sections)||sections.length<3||sections.length>64)
     throw Error('Use 3–64 shoe sections from heel to toe.')
@@ -17,6 +18,15 @@ export function readShoe({sections,heel}={}){
     return row.slice()
   })
   const shoe={sections:rows}
+  // Keep the small amount of procedural footwear metadata that is needed
+  // after wardrobe normalization. Without this, a project shoe silently
+  // loses its Douyin bow before shoeParts() rebuilds the mesh.
+  if(input.strap===true)shoe.strap=true
+  if(input.instepStrap===true)shoe.instepStrap=true
+  if(input.bow===true){shoe.bow=true;shoe.bowColor=typeof input.bowColor==='string'?input.bowColor:'#e9b9c8'}
+  if(typeof input.id==='string')shoe.id=input.id
+  if(typeof input.name==='string')shoe.name=input.name
+  if(Number.isFinite(input.heelHeightMm))shoe.heelHeightMm=input.heelHeightMm
   if(heel!==undefined){
     const {from,to,bottom,taper=.75}=heel??{}
     if(!within(from,rows[0][0],rows.at(-1)[0])||!within(to,from+1,rows.at(-1)[0])||
@@ -168,6 +178,54 @@ function addHeel({from,to,bottom,taper},at,heel){
   for(let i=1;i<end.length;i++)heel.face(c,end[i-1],end[i])
 }
 
+// A small, closed bow for the Douyin Mary Jane recipe. It is authored in the
+// same millimetre last space as the shoe, so fitting mirrors it with the rest
+// of the footwear and keeps the bow attached during pose changes.
+function addBow(at,bow){
+  const z=Number.isFinite(bow?.z)?bow.z:51
+  const row=at(z),y=Number.isFinite(bow?.y)?bow.y:Math.max(34,row.h*1.08)
+  const depth=Number.isFinite(bow?.depth)?bow.depth:4.4
+  const makeRing=(cx,cy,w,h,thickness)=>{
+    const outer=[[-w*.5,0],[-w*.34,-h*.42],[0,-h*.5],[w*.34,-h*.42],[w*.5,0],[w*.34,h*.42],[0,h*.5],[-w*.34,h*.42]]
+    const inner=outer.map(([x,v])=>[x*.42,v*.42])
+    const front=[],back=[],frontInner=[],backInner=[]
+    for(const [x,v] of outer){front.push(bow.vertex(cx+x,cy+v,z+thickness*.5));back.push(bow.vertex(cx+x,cy+v,z-thickness*.5))}
+    for(const [x,v] of inner){frontInner.push(bow.vertex(cx+x,cy+v,z+thickness*.5+.2));backInner.push(bow.vertex(cx+x,cy+v,z-thickness*.5-.2))}
+    for(let i=0;i<8;i++){
+      const j=(i+1)%8
+      bow.face(front[i],front[j],frontInner[j]);bow.face(front[i],frontInner[j],frontInner[i])
+      bow.face(back[i],backInner[j],back[j]);bow.face(back[i],backInner[i],backInner[j])
+      bow.face(front[i],back[i],back[j]);bow.face(front[i],back[j],front[j])
+      bow.face(frontInner[i],frontInner[j],backInner[j]);bow.face(frontInner[i],backInner[j],backInner[i])
+    }
+  }
+  makeRing(-16,y,30,16,depth);makeRing(16,y,30,16,depth)
+  const w=10,h=10,t=5,cx=0,cy=y
+  const box=[[-w/2,-h/2], [w/2,-h/2], [w/2,h/2], [-w/2,h/2]]
+  const front=box.map(([x,v])=>bow.vertex(cx+x,cy+v,z+t*.5+.25))
+  const back=box.map(([x,v])=>bow.vertex(cx+x,cy+v,z-t*.5-.25))
+  for(let i=0;i<4;i++){const j=(i+1)%4;bow.face(front[i],front[j],front[(i+2)%4]);bow.face(back[i],back[(i+2)%4],back[j]);bow.face(front[i],back[i],back[j]);bow.face(front[i],back[j],front[j])}
+}
+
+// A narrow Mary Jane instep strap. It is kept as a closed part so the
+// project-shoe material mapper can shade it independently from the upper.
+function addStrap(at,strap){
+  const z=Number.isFinite(strap?.z)?strap.z:28
+  const row=at(z)
+  const width=Number.isFinite(strap?.width)?strap.width:row.w*.82
+  const y=Number.isFinite(strap?.y)?strap.y:row.h*.66
+  const height=Number.isFinite(strap?.height)?strap.height:4.6
+  const depth=Number.isFinite(strap?.depth)?strap.depth:4.2
+  const x0=-width,x1=width,y0=y-height*.5,y1=y+height*.5,z0=z-depth*.5,z1=z+depth*.5
+  const v=[
+    strap.vertex(x0,y0,z0),strap.vertex(x1,y0,z0),strap.vertex(x1,y1,z0),strap.vertex(x0,y1,z0),
+    strap.vertex(x0,y0,z1),strap.vertex(x1,y0,z1),strap.vertex(x1,y1,z1),strap.vertex(x0,y1,z1)
+  ]
+  for(const [a,b,c,d] of [[0,1,2,3],[4,7,6,5],[0,4,5,1],[1,5,6,2],[2,6,7,3],[3,7,4,0]]){
+    strap.face(v[a],v[b],v[c]);strap.face(v[a],v[c],v[d])
+  }
+}
+
 export function shoeParts(shoe){
   const at=profile(shoe.sections),rows=[at(shoe.sections[0][0])]
   for(let i=1;i<shoe.sections.length;i++){
@@ -183,6 +241,16 @@ export function shoeParts(shoe){
     const heel=part('heel')
     addHeel(shoe.heel,at,heel)
     parts.push(heel.mesh)
+  }
+  if(shoe.bow){
+    const bow=part('bow')
+    addBow(at, bow)
+    parts.push(bow.mesh)
+  }
+  if(shoe.instepStrap){
+    const strap=part('strap')
+    addStrap(at, strap)
+    parts.push(strap.mesh)
   }
   return parts
 }
