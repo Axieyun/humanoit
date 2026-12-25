@@ -83,10 +83,19 @@ function upperPanel({x,z,w,h,gap},sign,lining){
   const width=w-gap-(lining?wall:0),height=h-(lining?wall:0)
   const points=[]
   let u=0
+  // The original arch started at the sole edge and went directly to the
+  // centre ridge. That leaves no outer shoe wall in a strict side view, so
+  // the foot can show through as a flat platform. Add a short vertical
+  // quarter before the vamp arch and keep the centre ridge unchanged.
+  const sideX=x+sign*(gap+width)
+  const sideHeight=Math.max(2,height*.72)
+  points.push([sideX,0,z,u,z])
+  u+=sideHeight
+  points.push([sideX,sideHeight,z,u,z])
   for(let i=0;i<=12;i++){
     const a=i*Math.PI/24
     const p=[x+sign*(gap+width*Math.cos(a)),height*Math.sin(a),z]
-    if(i)u+=Math.hypot(p[0]-points[i-1][0],p[1]-points[i-1][1])
+    if(i)u+=Math.hypot(p[0]-points.at(-1)[0],p[1]-points.at(-1)[1])
     points.push([...p,u,z])
   }
   return points

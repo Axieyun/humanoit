@@ -39,6 +39,7 @@ const presetInputs={
   'pure-youth':{label:'Pure Youth',zh:'纯真幼态',controls:{juvenile:86,vLine:78,cranialFullness:74,appleCheek:82,eyeOpenness:78,eyeSpacing:48,browStraight:78,noseBridge:66,noseTipLift:72,lipPlump:68,jawSoftness:82}},
   'soft-v':{label:'Soft V',zh:'柔和小 V',controls:{juvenile:76,vLine:86,cranialFullness:66,appleCheek:68,eyeOpenness:70,eyeSpacing:50,browStraight:66,noseBridge:72,noseTipLift:70,lipPlump:62,jawSoftness:70}},
   'k-beauty':{label:'K-Beauty Glass',zh:'中韩水光感',controls:{juvenile:80,vLine:72,cranialFullness:70,appleCheek:70,eyeOpenness:74,eyeSpacing:52,browStraight:60,noseBridge:78,noseTipLift:60,lipPlump:70,jawSoftness:76}}
+  ,'mature-yujie':{label:'Mature Yujie',zh:'轻熟御姐',controls:{juvenile:30,vLine:72,cranialFullness:67,appleCheek:50,eyeOpenness:47,eyeSpacing:48,browStraight:54,noseBridge:52,noseTipLift:36,lipPlump:48,jawSoftness:78,chinRoundness:70,chinPointedness:26,eyeSphereScale:42}}
 }
 
 export const douyinProfilePresets=Object.entries(presetInputs).map(([id,value])=>({

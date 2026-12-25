@@ -39,6 +39,7 @@ import {bindDialogs} from './dialogs.js'
 import {h,span,button,$,readFile,download,slug} from './ui.js'
 import {preference} from './preferences.js'
 import {capture,thumbnail} from './photo.js'
+import {applyDouyinCase,douyinCaseById} from '../content/douyin-cases.js'
 
 const clone=structuredClone
 const query=new URLSearchParams(location.search)
@@ -46,6 +47,7 @@ const requestedFile=query.get('project')
 // A file link opens the saved character, even if this tab last showed a
 // preset. Only view options may accompany it, never demo state overrides.
 const params=requestedFile?new URLSearchParams([...query].filter(([key])=>['tab','tool','motion','precision'].includes(key))):query
+const requestedDouyinCase=!requestedFile?douyinCaseById(query.get('case')):undefined
 // Reload linked presets in this tab until Save or Open.
 const preview=!requestedFile&&history.state?.presetPreview
 const validTab=(tab,s)=>['Body','Style','Clothing','Pose'].includes(tab)||s.engine==='epic'&&['Face','Eyes','Hair','Hands','Feet','Dynamics','Animation'].includes(tab)
@@ -800,11 +802,11 @@ export async function start(choice){
   }
   try{
     ctx.saved=await listProjects().catch(()=>[])
-    const workspace=choice||(requestedFile?{file:requestedFile}:previousWorkspace())
+    const workspace=choice||(requestedFile?{file:requestedFile}:requestedDouyinCase?null:previousWorkspace())
     const record=workspace?.id?ctx.saved.find(row=>row.id===workspace.id):workspace?null:lastSavedProject(ctx.saved)
     const prev=record?.state
     let origin
-    const key=params.get('source')==='creator'?'neutral':params.get('preset')||choice?.preset||preview?.key
+    const key=params.get('source')==='creator'?'neutral':requestedDouyinCase?.bodyPreset||params.get('preset')||choice?.preset||preview?.key
     const engine=(params.get('engine')||choice?.engine||preview?.engine||(!key&&(workspace?.engine||prev?.engine)))==='momentum'?'momentum':'epic'
     // Engine progress ends before the project, materials and viewport are ready.
     const data=await engineFor(engine,f=>advance(Math.round(5+70*f),f>.59?'Preparing face and rig…':'Reading body model…'))
@@ -815,6 +817,8 @@ export async function start(choice){
     const fresh=choice?.fresh||(draft&&draft.fresh!==false)
     let warning,presetWarning
     let state=await openPreset(key||draft?.preset,engine,data.library,{onWarning:message=>{presetWarning=message}})
+    if(requestedDouyinCase)state=applyDouyinCase(state,requestedDouyinCase.id)
+    params.delete('case')
     const skin=params.get('skin')??preview?.skin
     if(key&&Object.hasOwn(skinLibrary,skin))state.look.skinLibrary=skin
     params.delete('skin')

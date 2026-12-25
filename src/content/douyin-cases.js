@@ -2,6 +2,7 @@
 // compose the existing Epic body, face, portrait, clothing and export paths.
 // They contain no private meshes, images or third-party assets.
 import {project} from '../app/models.js'
+import {bodyPreset} from '../app/studio-presets.js'
 import {faceSettings} from '../head/catalog.js'
 import {applyDouyinProfile} from '../head/douyin-profile.js'
 import {douyinIrisPresets} from '../portrait/douyin-iris.js'
@@ -19,12 +20,12 @@ const clone=structuredClone
 
 export const douyinCasePresets=Object.freeze([Object.freeze({
   id:'yujie-soft-v-bow-vine',
-  name:'轻熟御姐 · 柔和 V 脸 · 蝴蝶结高跟 · 藤蔓网纹袜',
-  shortName:'御姐柔 V · 蝴蝶结高跟',
-  description:'成熟气质、柔和小 V 脸、藤蔓网纹袜和蝴蝶结玛丽珍高跟的抖音人像案例。',
-  bodyPreset:'douyinYujie',facePreset:'douyin',profile:'soft-v',
-  iris:'milk-tea',makeup:'pure-desire',hair:'curtain-wisp',hairColor:'#4a3437',
-  stocking:'vineLaceTights',shoe:'bowMaryJane',outfit:['slipDress'],
+  name:'轻熟御姐 · 柔和 V 脸 · 藤蔓网纹袜 · 赤足预览',
+  shortName:'御姐柔 V · 赤足预览',
+  description:'成熟气质、柔和小 V 脸和藤蔓网纹袜的抖音人像案例，默认赤足预览以便先验收腿型。',
+  bodyPreset:'douyinYujie',facePreset:'douyin',profile:'mature-yujie',
+  iris:'milk-tea',makeup:'clean-glow',hair:'curtain-wisp',hairColor:'#211c25',
+  stocking:'vineLaceTights',shoe:'bowMaryJane',shoesVisible:false,outfit:['slipDress'],
   light:'douyinButterfly',lensMm:85
 })])
 
@@ -56,7 +57,7 @@ function addCaseShoes(wardrobe,recipe){
   // Portrait heels need a little toe-box allowance. The Epic foot proxy is
   // measured from the ankle and can be a few millimetres longer than the
   // neutral last, which would otherwise leave the toes breaking through.
-  item.regions.whole.fit.length=132
+  item.regions.whole.fit.length=125
   item.regions.whole.fit.ease=0
   item.bow={enabled:true,color:shoe.bowColor??'#f0a6bd',scale:1.12}
   return item
@@ -72,23 +73,37 @@ function applyPipeline(look,settings){
 export function applyDouyinCase(state,id=douyinCasePresets[0].id){
   const recipe=findCase(id)
   const next=clone(state??project(recipe.bodyPreset,'epic'))
+  const body=bodyPreset(recipe.bodyPreset)
   next.engine='epic';next.preset=recipe.bodyPreset;next.name=recipe.name
+  next.detail=clone(body?.detail??next.detail)
+  next.sourceRaw=body?.sourceRaw??next.sourceRaw
+  // A case can be applied to a parked or previously fitted document.  Clear
+  // authored pose data first, otherwise an old A/T-pose survives the recipe
+  // and makes the feminine body card read like a neutral mannequin.
+  next.pose='study';next.fittedArms=false
+  next.angles={};next.translations={};next.poseOffsets=null
+  delete next.poseGround;delete next.keepRootHeight;delete next.footContact
+  next.detail.forearmProfile=true
   next.head=applyDouyinProfile(faceSettings(recipe.facePreset,next.head),recipe.profile,{replace:true})
   const iris=byId(douyinIrisPresets,recipe.iris),makeup=byId(douyinMakeupPresets,recipe.makeup)
   next.look={...next.look,clothing:true,shade:'studio',renderStyle:'douyin',light:recipe.light,
     douyinLightPreset:recipe.light,douyinPortraitLens:recipe.lensMm,hair:'studio',showHair:true,
-    hairColor:recipe.hairColor,realisticShading:{...next.look.realisticShading,douyinBeauty:makeup.settings.beauty},
+    hairColor:recipe.hairColor,skin:'#d7a890',realisticShading:{...next.look.realisticShading,douyinBeauty:makeup.settings.beauty},
     pipelineSettings:{...next.look.pipelineSettings},eyeDouyin:100}
   Object.assign(next.look,clone(iris.look))
+  // Keep the contact-lens optical layer present without enlarging the eyes
+  // into an anime or Western editorial proportion.
+  next.look.eyeDouyin=62
   next.look=applyDouyinHairProfile(next.look,recipe.hair)
   next.look.groom={...hairSettings('waves'),...next.look.groom,title:recipe.name}
   next.look=applyDouyinGroom(next.look,{crownLift:78,curtain8Bangs:76,babyHairCount:860,babyHairRadiusMm:.045})
-  applyPipeline(next.look,{...makeup.settings,beauty:makeup.settings.beauty,coldPink:78,eyeLookAtCamera:true})
+  applyPipeline(next.look,{...makeup.settings,beauty:makeup.settings.beauty,coldPink:0,glitter:34,midfaceBlush:42,faceContour:28,eyeLookAtCamera:true})
   next.wardrobe=createWardrobe()
   for(const id of recipe.outfit)addGarmentPreset(next,id)
   setVineLace(addGarment(next.wardrobe,'stocking',{name:'藤蔓网纹连裤袜',fitVersion:2}))
-  addCaseShoes(next.wardrobe,recipe)
-  next.look.stockings=0;next.look.stockTop=100;next.look.caseId=recipe.id;next.caseId=recipe.id
+  if(recipe.shoesVisible!==false)addCaseShoes(next.wardrobe,recipe)
+  next.look.stockings=0;next.look.stockTop=100;next.look.shoesVisible=recipe.shoesVisible!==false
+  next.look.caseId=recipe.id;next.caseId=recipe.id;next.caseShoeRecipe=recipe.shoe
   return next
 }
 

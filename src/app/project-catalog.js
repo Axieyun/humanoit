@@ -88,7 +88,9 @@ const douyinTemplates=()=>[
     path:'MetaHuman · Douyin Beauty'
   })),
   ...douyinCasePresets.map(recipe=>({
-    engine:'epic',preset:recipe.bodyPreset,caseId:recipe.id,name:recipe.name,
+    // Keep a self-describing preset token.  A few launcher integrations clone
+    // only the common catalog fields and drop custom `caseId` metadata.
+    engine:'epic',preset:'case:'+recipe.id,caseId:recipe.id,name:recipe.name,
     thumb:presetThumbnail(recipe.bodyPreset,'epic'),path:'MetaHuman · Douyin Beauty Case'
   }))
 ]

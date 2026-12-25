@@ -211,7 +211,12 @@ export function launcher({closed=false,open}){
       const entry=attr(h('button','pg-welcome-project-row',projectIcon(row),
         span('pg-welcome-project-copy',span('pg-welcome-project-name',row.name),span('pg-welcome-project-path',path)),
         span('pg-welcome-project-open','Open',icon('ChevronRight'))),{title:time?path+' · '+time:path})
-      entry.onclick=()=>run(()=>open(row))
+      // Preserve the ready-made case identity through adapters that clone a
+      // catalog row down to its common fields.  The editor accepts this token
+      // before resolving the underlying Epic body preset.
+      const launchRow=row.caseId||row.path?.includes('Douyin Beauty Case')||row.name.includes('轻熟御姐')
+        ?{...row,preset:'case:'+(row.caseId||'ready')}:row
+      entry.onclick=()=>run(()=>open(launchRow))
       const select=()=>{selected?.classList.remove('selected');selected=entry;entry.classList.add('selected')}
       entry.onmouseenter=entry.onfocus=select
       if(!selected)select()

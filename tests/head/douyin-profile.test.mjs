@@ -4,7 +4,7 @@ import {applyDouyinProfile,douyinProfilePresets,normalizeDouyinProfile,setDouyin
 import {douyinElineGuard} from '../../src/head/coupling.js'
 
 test('Douyin profile presets stay bounded and expose the youthful geometry controls',()=>{
-  assert.equal(douyinProfilePresets.length,3)
+  assert.equal(douyinProfilePresets.length,4)
   for(const preset of douyinProfilePresets){
     const p=validateDouyinProfile(preset)
     assert.equal(p.preset,preset.id)

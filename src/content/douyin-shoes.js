@@ -15,7 +15,8 @@ export const douyinShoes=Object.freeze({
   // Keep the bow shoe on the narrow stiletto taper. The block-heel taper
   // makes an 85 mm heel read as a heavy wedge at portrait scale.
   bowMaryJane:{id:'bowMaryJane',name:'85 mm bow Mary Jane heel',height:85,...last(85),
-    sections:[[-105,34,42,0,-8],[-76,39,47,0,-8],[-28,43,54,0,-8],[24,42,58,0,-8],[74,36,60,0,-8],[105,28,56,0,-8],[130,25,52,0,-8]],
+    sections:[[-112,28,26,0,-8],[-84,31,29,0,-8],[-54,37,34,0,-8],[-20,45,38,0,-8],[18,53,38,0,-8],[58,49,34,0,-8],[96,38,26,0,-8],[126,24,20,0,-8]],
+    heel:{from:-112,to:-62,bottom:-96,taper:.08},
     strap:true,instepStrap:true,bow:true,bowColor:'#f0a6bd'}
 })
 

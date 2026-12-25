@@ -5,7 +5,7 @@ import {resetPoint} from './reset.js'
 import {thumbnail} from './photo.js'
 import {projectStore,recordVisit} from './project-catalog.js'
 import {assistantRecovery} from './assistant-recovery.js'
-import {applyDouyinCase} from '../content/douyin-cases.js'
+import {applyDouyinCase,douyinCasePresets} from '../content/douyin-cases.js'
 const selection='humanoit.workspace'
 
 export function previousWorkspace(){
@@ -232,8 +232,21 @@ export function projectWorkspace(ctx){
         return activate({state,id})
       }
       const engine=row.engine||ctx.s.engine
-      const state=await openPreset(preset,engine,(await engineFor(engine)).library,{onWarning:message=>ctx.notify(message,true)})
-      const composed=row.caseId?applyDouyinCase(state,row.caseId):state
+      const tokenCase=typeof preset==='string'&&preset.startsWith('case:')?preset.slice(5):undefined
+      // The current catalog has one ready-made showcase case.  If an older
+      // launcher serializes only the `case:` token, keep that token sufficient
+      // to select it even when a custom field is absent.
+      const tokenRecipe=tokenCase&&douyinCasePresets.find(item=>item.id===tokenCase)
+      const caseRecipe=tokenRecipe||
+        (tokenCase?douyinCasePresets[0]:douyinCasePresets.find(item=>item.id===row.caseId||item.name===row.name||
+          row.path?.includes('Douyin Beauty Case')&&item.bodyPreset===preset))
+      const bodyPreset=caseRecipe?.bodyPreset??preset
+      const state=await openPreset(bodyPreset,engine,(await engineFor(engine)).library,{onWarning:message=>ctx.notify(message,true)})
+      // Some launcher adapters keep only the display fields when they clone a
+      // catalog row. Resolve the ready-made case by its stable title as a
+      // fallback so the card can never degrade into a plain body preset.
+      const caseId=caseRecipe?.id
+      const composed=caseId?applyDouyinCase(state,caseId):state
       if(fresh){
         const used=new Set(projects().map(p=>p.name))
         state.name='Untitled'
